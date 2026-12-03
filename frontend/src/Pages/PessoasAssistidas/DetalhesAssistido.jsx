@@ -4,7 +4,7 @@ import { ArrowLeft, Calendar } from "lucide-react";
 import { AppLayout } from "../../Components/layout/AppLayout";
 import { Button } from "../../Components/ui/Button";
 import { Badge } from "../../Components/ui/Badge";
-import { api } from "../../Services/api";
+import { assistidoService } from "../../Services/assistidosService";
 import {
   formatarCodigo,
   formatarCpf,
@@ -25,8 +25,8 @@ export default function DetalhesAssistido() {
 
   async function carregarAssistido() {
     try {
-      const resposta = await api.get(`/assistidos/${id}`);
-      setAssistido(resposta.data);
+      const dados = await assistidoService.buscarPorId(id);
+      setAssistido(dados);
     } catch (erro) {
       alert("Erro ao carregar os dados.");
       navigate("/assistidos");
@@ -38,7 +38,7 @@ export default function DetalhesAssistido() {
   async function alternarStatus() {
     const novoStatus = assistido.status === "Ativo" ? "Inativo" : "Ativo";
     try {
-      await api.patch(`/assistidos/${id}/status`, { status: novoStatus });
+      await assistidoService.alterarStatus(id, novoStatus);
       setAssistido({ ...assistido, status: novoStatus });
     } catch (erro) {
       alert("Erro ao alterar status.");
@@ -137,6 +137,7 @@ export default function DetalhesAssistido() {
           </Button>
         </div>
 
+        {/* TODO: MOCK — remover quando histórico real for implementado */}
         <div className="info-card">
           <h3>Histórico de acolhimento</h3>
           <div

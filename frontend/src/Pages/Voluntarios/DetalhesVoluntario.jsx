@@ -4,7 +4,7 @@ import { ArrowLeft, Award, Calendar } from "lucide-react";
 import { AppLayout } from "../../Components/layout/AppLayout";
 import { Button } from "../../Components/ui/Button";
 import { Badge } from "../../Components/ui/Badge";
-import { api } from "../../Services/api";
+import { voluntarioService } from "../../Services/voluntariosService";
 import {
   formatarCodigo,
   formatarCpf,
@@ -25,8 +25,8 @@ export default function DetalhesVoluntario() {
 
   async function carregarVoluntario() {
     try {
-      const resposta = await api.get(`/voluntarios/${id}`);
-      setVoluntario(resposta.data);
+      const dados = await voluntarioService.buscarPorId(id);
+      setVoluntario(dados);
     } catch (erro) {
       alert("Erro ao carregar os dados.");
       navigate("/voluntarios");
@@ -38,7 +38,7 @@ export default function DetalhesVoluntario() {
   async function alternarStatus() {
     const novoStatus = voluntario.status === "Ativo" ? "Inativo" : "Ativo";
     try {
-      await api.patch(`/voluntarios/${id}/status`, { status: novoStatus });
+      await voluntarioService.alterarStatus(id, novoStatus);
       setVoluntario({ ...voluntario, status: novoStatus });
     } catch (erro) {
       alert("Erro ao alterar status.");
@@ -137,9 +137,9 @@ export default function DetalhesVoluntario() {
           </Button>
         </div>
 
+        {/* TODO: MOCK — remover quando histórico real for implementado */}
         <div className="info-card">
           <h3>Participações em eventos</h3>
-          {/* Bloco estático simulando histórico */}
           <div
             style={{
               display: "flex",
@@ -171,6 +171,7 @@ export default function DetalhesVoluntario() {
           </div>
         </div>
 
+        {/* TODO: MOCK — remover quando certificados reais forem implementados */}
         <div className="info-card">
           <h3>Certificados</h3>
           <div
