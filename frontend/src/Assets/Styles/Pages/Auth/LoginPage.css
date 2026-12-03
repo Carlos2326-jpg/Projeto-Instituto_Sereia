@@ -4,13 +4,13 @@
   background-color: var(--color-bg-surface);
 }
 
-/* Lado Esquerdo - Branding */
+/* Lado Esquerdo - Branding (Desktop) */
 .login-branding {
   display: none;
   width: 45%;
   background-color: var(--color-primary);
   color: white;
-  padding: var(--spacing-10) 8%;
+  padding: 4rem 5rem;
   flex-direction: column;
   justify-content: space-between;
 }
@@ -20,30 +20,39 @@
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .branding-logo {
-  font-size: 3rem;
+  font-size: 2.5rem;
   font-weight: 700;
-  margin-top: var(--spacing-2);
+  margin-top: 0.5rem;
+  letter-spacing: -0.5px;
+}
+
+.branding-frase {
+  margin-top: auto;
+  margin-bottom: auto;
 }
 
 .branding-frase h2 {
-  font-size: 2.5rem;
-  line-height: 1.2;
-  margin-bottom: var(--spacing-4);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 1.5rem;
+  letter-spacing: -0.5px;
 }
 
 .branding-frase p {
   font-size: 1rem;
   color: rgba(255, 255, 255, 0.8);
   max-width: 400px;
+  line-height: 1.5;
 }
 
 .branding-footer {
   font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.8);
 }
 
 /* Lado Direito - Formulário */
@@ -51,66 +60,94 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: var(--spacing-6);
+  justify-content: space-between; /* Empurra o copyright pro final */
+  padding: 2rem;
   max-width: 480px;
   margin: 0 auto;
   width: 100%;
 }
 
+.login-form-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 2rem;
+}
+
+/* Header que só aparece no mobile */
+.mobile-header {
+  margin-bottom: 3rem;
+}
+.mobile-header .branding-instituto {
+  color: var(--color-primary);
+}
+.mobile-header .branding-logo {
+  color: var(--color-primary);
+  font-size: 2rem;
+}
+
+/* Textos e Inputs */
 .login-title {
   font-size: 1.75rem;
   color: var(--color-primary);
-  margin-bottom: var(--spacing-2);
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  letter-spacing: -0.5px;
 }
 
 .login-subtitle {
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   color: var(--color-text-muted);
-  margin-bottom: var(--spacing-6);
+  margin-bottom: 2rem;
+  line-height: 1.4;
 }
 
 .input-icon-wrapper {
   position: relative;
-  display: flex;
-  align-items: center;
 }
 
 .icon-eye {
   position: absolute;
-  right: 12px;
+  right: 14px;
+  top: 42px; /* Alinhado com o input considerando a label */
   color: var(--color-text-muted);
   cursor: pointer;
   background: none;
   border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .forgot-password {
-  display: block;
-  margin-top: calc(var(--spacing-2) * -1);
-  margin-bottom: var(--spacing-6);
+  display: inline-block;
+  margin-top: 0.5rem;
+  margin-bottom: 2rem;
   font-weight: 500;
   color: var(--color-primary);
   font-size: 0.875rem;
   text-decoration: none;
 }
+.forgot-password:hover {
+  text-decoration: underline;
+}
 
-.login-footer-text {
-  margin-top: var(--spacing-8);
-  font-size: 0.75rem;
+.login-info-text {
+  margin-top: 1rem;
+  font-size: 0.8rem;
   color: var(--color-text-muted);
-  line-height: 1.8;
+  line-height: 1.6;
 }
 
 .copyright-text {
-  margin-top: auto;
-  padding-top: var(--spacing-8);
   text-align: center;
   font-size: 0.75rem;
   color: var(--color-text-muted);
+  padding-bottom: 1rem;
 }
 
-/* Tablet e Desktop */
+/* Responsividade (Desktop e Mobile) */
 @media (min-width: 1024px) {
   .login-branding {
     display: flex; /* Mostra o lado esquerdo no PC */
@@ -118,6 +155,10 @@
 
   .login-form-wrapper {
     max-width: none;
-    padding: var(--spacing-10) 15%;
+    padding: 3rem 8%;
+  }
+
+  .mobile-header {
+    display: none; /* Esconde o logo do mobile no PC */
   }
 }

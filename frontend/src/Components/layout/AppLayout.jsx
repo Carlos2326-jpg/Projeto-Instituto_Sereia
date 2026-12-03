@@ -1,19 +1,6 @@
 import { useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard,
-  Users,
-  Heart,
-  Calendar,
-  CheckSquare,
-  Award,
-  BarChart,
-  Settings,
-  LogOut,
-  Menu,
-  Bell,
-  Search,
-} from "lucide-react";
+import { Users, Heart, LogOut, Menu, Search, Bell } from "lucide-react";
 import "../../Assets/Styles/layout/AppLayout.css";
 import { useAuth } from "../../Controllers/AuthContext";
 import { Avatar } from "../ui/Avatar";
@@ -23,14 +10,13 @@ export function AppLayout({ children }) {
   const location = useLocation();
   const [menuAberto, setMenuAberto] = useState(false);
 
-  // Puxa o nome do usuário logado do Contexto de Autenticação
   const { sair, sessao } = useAuth();
 
   // Descobre a página atual para o breadcrumb
-  let paginaAtual = "Dashboard";
-  if (location.pathname.includes("voluntarios")) paginaAtual = "Voluntários";
-  if (location.pathname.includes("assistidos"))
+  let paginaAtual = "Voluntários";
+  if (location.pathname.includes("assistidos")) {
     paginaAtual = "Pessoas Assistidas";
+  }
 
   function handleSair() {
     sair();
@@ -112,7 +98,6 @@ export function AppLayout({ children }) {
             style={{ cursor: "pointer" }}
           />
 
-          {/* Perfil do usuário dinâmico */}
           <div className="user-profile">
             <Avatar nome={sessao?.nome} />
             <span>{sessao?.nome || "Usuário"}</span>

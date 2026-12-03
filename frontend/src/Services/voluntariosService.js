@@ -1,25 +1,28 @@
-import { api } from './api';
+import { api } from "./api";
 
 export const voluntarioService = {
   listar: async () => {
-    const resposta = await api.get('/voluntarios');
-    return resposta.data;
+    const { data } = await api.get("/voluntarios");
+    return data;
   },
-  
+
   buscarPorId: async (id) => {
-    const resposta = await api.get(`/voluntarios/${id}`);
-    return resposta.data;
+    const { data } = await api.get(`/voluntarios/${id}`);
+    return data;
   },
-  
+
   criar: async (dados) => {
-    return await api.post('/voluntarios', dados);
+    const { data } = await api.post("/voluntarios", dados);
+    return data;
   },
-  
+
   atualizar: async (id, dados) => {
-    return await api.put(`/voluntarios/${id}`, dados);
+    const { data } = await api.put(`/voluntarios/${id}`, dados);
+    return data;
   },
-  
+
   alterarStatus: async (id, status) => {
-    return await api.patch(`/voluntarios/${id}/status`, { status });
-  }
+    const { data } = await api.patch(`/voluntarios/${id}/status`, { status });
+    return data;
+  },
 };

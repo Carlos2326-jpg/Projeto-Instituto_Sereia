@@ -4,7 +4,7 @@ export function formatarCodigo(id, prefixo) {
   return `${prefixo}-${String(id).padStart(4, '0')}`;
 }
 
-// Esconde o CPF (***.***.***-**)
+// Esconde o CPF na visualização (LGPD)
 export function formatarCpf(cpf) {
   if (!cpf) return 'Não informado';
   return '***.***.***-**';
@@ -28,37 +28,50 @@ export function formatarData(dataString) {
   return `${dia}/${mes}/${ano}`;
 }
 
-export function mascararTelefone(valor) {
+// MÁSCARA PROGRESSIVA: 123 → 123.4 → 123.45.6 → 123.45.678-90 (até 11 dígitos)
+export function mascararCpf(valor) {
   if (!valor) return '';
 
   // Remove tudo o que não for número
-  let apenasNumeros = valor.replace(/\D/g, '');
+  let apenasNumeros = String(valor).replace(/\D/g, '');
 
-  // Limita a 11 dígitos (DDD + 9 dígitos)
+  // Limita a 11 dígitos
   apenasNumeros = apenasNumeros.slice(0, 11);
 
-  // Aplica a máscara conforme a quantidade de números digitados
+  // Aplica a máscara progressivamente conforme digita
+  if (apenasNumeros.length === 0) return '';
+  if (apenasNumeros.length <= 3) return apenasNumeros;
+  if (apenasNumeros.length <= 6) {
+    return `${apenasNumeros.slice(0, 3)}.${apenasNumeros.slice(3)}`;
+  }
+  if (apenasNumeros.length <= 9) {
+    return `${apenasNumeros.slice(0, 3)}.${apenasNumeros.slice(3, 6)}.${apenasNumeros.slice(6)}`;
+  }
+  return `${apenasNumeros.slice(0, 3)}.${apenasNumeros.slice(3, 6)}.${apenasNumeros.slice(6, 9)}-${apenasNumeros.slice(9)}`;
+}
+
+// Remove tudo que não for dígito (útil antes de enviar ao backend)
+export function limparCpf(cpf) {
+  return String(cpf || '').replace(/\D/g, '');
+}
+
+export function mascararTelefone(valor) {
+  if (!valor) return '';
+  let apenasNumeros = String(valor).replace(/\D/g, '');
+  apenasNumeros = apenasNumeros.slice(0, 11);
+
   if (apenasNumeros.length === 0) return '';
   if (apenasNumeros.length <= 2) return `(${apenasNumeros}`;
   if (apenasNumeros.length <= 6) return `(${apenasNumeros.slice(0, 2)}) ${apenasNumeros.slice(2)}`;
   if (apenasNumeros.length <= 10) return `(${apenasNumeros.slice(0, 2)}) ${apenasNumeros.slice(2, 6)}-${apenasNumeros.slice(6)}`;
-
-  // Formato final para 11 dígitos (Celular): (XX) XXXXX-XXXX
   return `(${apenasNumeros.slice(0, 2)}) ${apenasNumeros.slice(2, 7)}-${apenasNumeros.slice(7)}`;
 }
 
 export function mascararCep(valor) {
   if (!valor) return '';
-
-  // Remove tudo que não for número
-  let apenasNumeros = valor.replace(/\D/g, '');
-
-  // Limita a 8 dígitos
+  let apenasNumeros = String(valor).replace(/\D/g, '');
   apenasNumeros = apenasNumeros.slice(0, 8);
 
-  // Aplica a máscara 00000-000
-  if (apenasNumeros.length <= 5) {
-    return apenasNumeros;
-  }
+  if (apenasNumeros.length <= 5) return apenasNumeros;
   return `${apenasNumeros.slice(0, 5)}-${apenasNumeros.slice(5)}`;
 }

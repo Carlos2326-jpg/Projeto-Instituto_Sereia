@@ -1,16 +1,16 @@
-import axios from 'axios';
+import axios from "axios";
 
 export const api = axios.create({
-  baseURL: 'http://localhost:3001', // URL do seu backend
+  baseURL: import.meta?.env?.VITE_API_URL || "http://localhost:3001",
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
 
 // Intercepta as requisições para adicionar o Token JWT
 api.interceptors.request.use(
   (config) => {
-    const sessao = JSON.parse(sessionStorage.getItem('sessao') || 'null');
+    const sessao = JSON.parse(sessionStorage.getItem("sessao") || "null");
     if (sessao && sessao.token) {
       config.headers.Authorization = `Bearer ${sessao.token}`;
     }
@@ -23,14 +23,14 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const url = error.config?.url || "";
     if (
       error.response &&
       error.response.status === 401 &&
-      !error.config.url.includes('/login')
+      !url.includes("/login")
     ) {
-      // Se o token expirou, remove a sessão e recarrega a página (volta pro login)
-      sessionStorage.removeItem('sessao');
-      window.location.href = '/login';
+      sessionStorage.removeItem("sessao");
+      window.location.href = "/login";
     }
     return Promise.reject(error);
   }

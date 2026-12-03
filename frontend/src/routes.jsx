@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./Controllers/AuthContext";
-import Login from "./Pages/Login/Login";
+import Login from "./Pages/Auth/Login";
 import ListaVoluntarios from "./Pages/Voluntarios/ListaVoluntarios";
 import FormularioVoluntario from "./Pages/Voluntarios/FormularioVoluntario";
 import DetalhesVoluntario from "./Pages/Voluntarios/DetalhesVoluntario";

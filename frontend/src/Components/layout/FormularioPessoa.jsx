@@ -3,8 +3,13 @@ import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
-import { mascararTelefone, mascararCep } from "../../Utils/formatadores";
-import "../../Assets/Styles/Pages/Voluntarios/FormularioVoluntario.css"
+import {
+  mascararTelefone,
+  mascararCep,
+  mascararCpf,
+  limparCpf,
+} from "../../Utils/formatadores";
+import "../../Assets/Styles/Pages/Voluntarios/FormularioVoluntario.css";
 
 export function FormularioPessoa({
   titulo,
@@ -41,12 +46,15 @@ export function FormularioPessoa({
 
   function handleChange(e) {
     const { name, value } = e.target;
+
     if (name === "telefone") {
       setFormData({ ...formData, [name]: mascararTelefone(value) });
     } else if (name === "cep") {
       const cepFormatado = mascararCep(value);
       setFormData({ ...formData, [name]: cepFormatado });
       buscarCep(cepFormatado);
+    } else if (name === "cpf") {
+      setFormData({ ...formData, [name]: mascararCpf(value) });
     } else {
       setFormData({ ...formData, [name]: value });
     }
@@ -56,7 +64,12 @@ export function FormularioPessoa({
     e.preventDefault();
     setSalvando(true);
     try {
-      await onSalvar(formData);
+      // Sanitiza CPF antes de enviar (backend já limpa, mas evita validação intermediária)
+      const dadosParaEnviar = {
+        ...formData,
+        cpf: limparCpf(formData.cpf),
+      };
+      await onSalvar(dadosParaEnviar);
       navigate(rotaVoltar);
     } catch (erro) {
       alert(erro.response?.data?.erro || "Erro ao salvar.");
@@ -90,6 +103,7 @@ export function FormularioPessoa({
               name="cpf"
               value={formData.cpf}
               onChange={handleChange}
+              placeholder="000.000.000-00"
               required={!isOpcional("cpf")}
             />
             <Input
@@ -112,6 +126,7 @@ export function FormularioPessoa({
               name="telefone"
               value={formData.telefone}
               onChange={handleChange}
+              placeholder="(00) 00000-0000"
               required
             />
           </div>
@@ -125,6 +140,7 @@ export function FormularioPessoa({
               name="cep"
               value={formData.cep}
               onChange={handleChange}
+              placeholder="00000-000"
             />
             <Input
               label="Logradouro"

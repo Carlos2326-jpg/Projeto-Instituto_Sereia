@@ -1,124 +1,118 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../Controllers/AuthContext";
 import { Eye, EyeOff } from "lucide-react";
+import { useAuth } from "../../Controllers/AuthContext";
+import { Input } from "../../Components/ui/Input";
+import { Button } from "../../Components/ui/Button";
 import "../../Assets/Styles/Pages/Auth/LoginPage.css";
 
 export default function Login() {
+  const { entrar } = useAuth();
   const navigate = useNavigate();
-  const { entrar } = useAuth(); // Puxa a função de login do nosso Contexto
-
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
-  const [mensagem, setMensagem] = useState("");
-  const [entrando, setEntrando] = useState(false);
+  const [erro, setErro] = useState("");
 
-  async function enviar(evento) {
-    evento.preventDefault();
-    if (usuario.trim() === "" || senha === "") {
-      setMensagem("Informe o e-mail e a senha.");
-      return;
-    }
-    
-    setEntrando(true);
-    setMensagem("");
-
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setErro("");
     try {
-      // Chama o backend real via AuthContext
-      await entrar(usuario.trim(), senha);
-      // Se der certo, redireciona para a área de voluntários
+      await entrar(usuario, senha);
       navigate("/voluntarios");
-    } catch (erro) {
-      // Trata a mensagem de erro que vem do backend
-      const msgErro = erro.response?.data?.erro || "Não foi possível conectar ao servidor.";
-      setMensagem(msgErro);
-      setSenha(""); // Limpa a senha por segurança
-    } finally {
-      setEntrando(false);
+    } catch (err) {
+      setErro(err.response?.data?.erro || "Não foi possível conectar ao servidor.");
     }
   }
 
   return (
     <div className="login-container">
-      {/* Lado Esquerdo - Branding (Visível no Desktop) */}
+      {/* Lado Esquerdo - Branding (Só aparece no Desktop) */}
       <div className="login-branding">
-        <div>
-          <p className="branding-instituto">Instituto</p>
+        <div className="branding-topo">
+          <p className="branding-instituto">INSTITUTO</p>
           <h1 className="branding-logo">sereia</h1>
         </div>
-        
+
         <div className="branding-frase">
           <h2>O cuidado aproxima.<br/>A gestão fortalece.</h2>
           <p>Pessoas, encontros e histórias conectados em um só lugar.</p>
         </div>
 
-        <div className="branding-footer">
-          Juntos, fazemos a diferença.
-        </div>
+        <p className="branding-footer">Juntos, fazemos a diferença.</p>
       </div>
 
       {/* Lado Direito - Formulário */}
       <div className="login-form-wrapper">
-        <div>
+        <div className="login-form-content">
+          
+          {/* Cabeçalho Mobile (Só aparece no mobile) */}
+          <div className="mobile-header">
+            <p className="branding-instituto">INSTITUTO SEREIA</p>
+            <h1 className="branding-logo">sereia</h1>
+          </div>
+
           <h2 className="login-title">Bem-vindo de volta</h2>
           <p className="login-subtitle">Acesse sua conta para continuar cuidando do que importa.</p>
-        </div>
 
-        <form onSubmit={enviar}>
-          <div className="input-group">
-            <label className="input-label">E-mail institucional</label>
-            <input 
-              type="text" 
-              className="input-field" 
+          <form onSubmit={handleSubmit}>
+            <Input
+              label="E-mail institucional"
               value={usuario}
               onChange={(e) => setUsuario(e.target.value)}
               placeholder="seu.email@example.com"
-              autoFocus 
+              required
+              autoFocus
             />
-          </div>
-          
-          <div className="input-group">
-            <label className="input-label">Senha</label>
+
             <div className="input-icon-wrapper">
-              <input 
-                type={mostrarSenha ? "text" : "password"} 
-                className="input-field" 
+              <Input
+                label="Senha"
+                type={mostrarSenha ? "text" : "password"}
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 placeholder="••••••••"
+                required
               />
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="icon-eye"
                 onClick={() => setMostrarSenha(!mostrarSenha)}
+                aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
               >
-                {mostrarSenha ? <EyeOff size={20} /> : <Eye size={20} />}
+                {mostrarSenha ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
+
+            <a href="#" className="forgot-password" onClick={(e) => e.preventDefault()}>
+              Esqueceu sua senha?
+            </a>
+
+            {erro && (
+              <p style={{ color: "var(--color-danger-text)", marginBottom: "16px", fontSize: "0.875rem" }}>
+                {erro}
+              </p>
+            )}
+
+            <Button
+              type="submit"
+              variant="primary"
+              style={{ width: "100%", marginBottom: "24px" }}
+            >
+              Entrar
+            </Button>
+          </form>
+
+          <div className="login-info-text">
+            <p>Acesso exclusivo à equipe do Instituto Sereia.</p>
+            <p>Seus dados são tratados com segurança e responsabilidade.</p>
           </div>
 
-          <a href="#" className="forgot-password">Esqueceu sua senha?</a>
-
-          {mensagem && (
-            <p style={{ color: "var(--color-danger-text)", fontSize: "14px", marginBottom: "16px", fontWeight: 500 }}>
-              {mensagem}
-            </p>
-          )}
-
-          <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={entrando}>
-            {entrando ? "Entrando..." : "Entrar"}
-          </button>
-        </form>
-
-        <div className="login-footer-text">
-          <p>Acesso exclusivo à equipe do Instituto Sereia.</p>
-          <p>Seus dados são tratados com segurança e responsabilidade.</p>
         </div>
-        
-        <div className="copyright-text">
-          © {new Date().getFullYear()} Instituto Sereia · Gestão Institucional
-        </div>
+
+        <p className="copyright-text">
+          © {new Date().getFullYear()} Instituto Sereia - Gestão Institucional
+        </p>
       </div>
     </div>
   );
