@@ -1,2 +1,5 @@
 node_modules/
 .env
+segredo_jwt.txt
+*.log
+.DS_Store
