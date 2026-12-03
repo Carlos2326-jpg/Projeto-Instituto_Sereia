@@ -1,25 +1,28 @@
-import { api } from './api';
+import { api } from "./api";
 
 export const assistidoService = {
   listar: async () => {
-    const resposta = await api.get('/assistidos');
-    return resposta.data;
+    const { data } = await api.get("/assistidos");
+    return data;
   },
-  
+
   buscarPorId: async (id) => {
-    const resposta = await api.get(`/assistidos/${id}`);
-    return resposta.data;
+    const { data } = await api.get(`/assistidos/${id}`);
+    return data;
   },
-  
+
   criar: async (dados) => {
-    return await api.post('/assistidos', dados);
+    const { data } = await api.post("/assistidos", dados);
+    return data;
   },
-  
+
   atualizar: async (id, dados) => {
-    return await api.put(`/assistidos/${id}`, dados);
+    const { data } = await api.put(`/assistidos/${id}`, dados);
+    return data;
   },
-  
+
   alterarStatus: async (id, status) => {
-    return await api.patch(`/assistidos/${id}/status`, { status });
-  }
+    const { data } = await api.patch(`/assistidos/${id}/status`, { status });
+    return data;
+  },
 };
