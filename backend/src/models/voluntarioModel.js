@@ -74,6 +74,13 @@ async function excluir(id, usuarioId) {
   return resultado.affectedRows;
 }
 
+async function listarTodos() {
+    const [linhas] = await db.query(
+        `SELECT ${CAMPOS} FROM voluntarios ORDER BY id DESC`
+    );
+    return linhas;
+}
+
 module.exports = {
   listarPorUsuario,
   buscarPorIdEUsuario,
@@ -81,5 +88,6 @@ module.exports = {
   criar,
   atualizar,
   atualizarStatus,
-  excluir
+  excluir,
+  listarTodos
 };

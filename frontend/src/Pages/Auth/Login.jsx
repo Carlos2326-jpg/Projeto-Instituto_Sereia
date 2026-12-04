@@ -18,25 +18,27 @@ export default function Login() {
     e.preventDefault();
     setErro("");
     try {
-      await entrar(usuario, senha);
-      navigate("/voluntarios"); // será redirecionado pelo ProtectedRoute/Menu se for voluntário
-    } catch (err) {
-      // Se for erro de cadastro pendente (status 403), mostramos a mensagem específica
-      if (err.response?.status === 403 && err.response?.data?.pendente) {
-        setErro(err.response.data.erro);
+      // O método entrar() retorna a resposta da API (token, nome, tipo)
+      const dados = await entrar(usuario, senha);
+
+      // Redirecionamento inteligente baseado no tipo
+      if (dados.tipo === "admin") {
+        navigate("/voluntarios");
       } else {
-        setErro(
-          err.response?.data?.erro || "Não foi possível conectar ao servidor.",
-        );
+        navigate("/meu-dashboard");
       }
+    } catch (err) {
+      setErro(
+        err.response?.data?.erro || "Não foi possível conectar ao servidor.",
+      );
     }
   }
 
   return (
     <div className="login-container">
-      {/* Lado Esquerdo - Branding (Só aparece no Desktop) */}
+      {/* Branding — aparece só no desktop (>= 1024px) */}
       <div className="login-branding">
-        <div className="branding-topo">
+        <div>
           <p className="branding-instituto">INSTITUTO</p>
           <h1 className="branding-logo">sereia</h1>
         </div>
@@ -52,10 +54,10 @@ export default function Login() {
         <p className="branding-footer">Juntos, fazemos a diferença.</p>
       </div>
 
-      {/* Lado Direito - Formulário */}
+      {/* Formulário */}
       <div className="login-form-wrapper">
         <div className="login-form-content">
-          {/* Cabeçalho Mobile (Só aparece no mobile) */}
+          {/* Cabeçalho Mobile */}
           <div className="mobile-header">
             <p className="branding-instituto">INSTITUTO SEREIA</p>
             <h1 className="branding-logo">sereia</h1>
@@ -95,42 +97,12 @@ export default function Login() {
               </button>
             </div>
 
-            {/* Substitui o antigo "Esqueceu sua senha?" */}
-            <div
-              style={{
-                textAlign: "center",
-                marginBottom: "24px",
-                marginTop: "8px",
-              }}
-            >
-              <span
-                style={{
-                  color: "var(--color-text-muted)",
-                  fontSize: "0.875rem",
-                }}
-              >
-                Deseja ser voluntário?{" "}
-              </span>
-              <Link
-                to="/cadastro"
-                style={{
-                  color: "var(--color-primary)",
-                  fontWeight: 500,
-                  fontSize: "0.875rem",
-                  textDecoration: "none",
-                }}
-              >
-                Cadastre-se aqui
-              </Link>
-            </div>
-
             {erro && (
               <p
                 style={{
                   color: "var(--color-danger-text)",
                   marginBottom: "16px",
                   fontSize: "0.875rem",
-                  textAlign: "center",
                 }}
               >
                 {erro}
@@ -145,6 +117,24 @@ export default function Login() {
               Entrar
             </Button>
           </form>
+
+          <div style={{ textAlign: "center", marginBottom: "16px" }}>
+            <span
+              style={{ color: "var(--color-text-muted)", fontSize: "0.875rem" }}
+            >
+              Deseja ser voluntário?{" "}
+            </span>
+            <Link
+              to="/cadastro"
+              style={{
+                color: "var(--color-primary)",
+                fontWeight: 500,
+                fontSize: "0.875rem",
+              }}
+            >
+              Cadastre-se aqui
+            </Link>
+          </div>
 
           <div className="login-info-text">
             <p>Acesso exclusivo à equipe do Instituto Sereia.</p>

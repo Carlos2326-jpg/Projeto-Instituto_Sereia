@@ -5,13 +5,17 @@ export const adminService = {
     const { data } = await api.get("/admin/termos");
     return data;
   },
+
   avaliarTermo: async (id, status) => {
     const { data } = await api.patch(`/admin/termos/${id}`, { status });
     return data;
   },
-  getUrlDownload: (id) => {
-    // Retorna a URL do backend (para usar em <a href>)
-    return `http://localhost:3001/admin/termos/${id}/download`;
+
+  baixarTermo: async (id) => {
+    const response = await api.get(`/admin/termos/${id}/download`, {
+      responseType: 'blob', // Diz ao Axios para tratar como arquivo binário
+    });
+    return response.data;
   },
 
   emitirCertificado: async (voluntarioId, dados) => {

@@ -1,101 +1,66 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./Controllers/AuthContext";
+
+// Auth
 import Login from "./Pages/Auth/Login";
-import Aprovacoes from "./Pages/Admin/Aprovacoes";
+import CadastroVoluntario from "./Pages/Auth/CadastroVoluntario";
+
+// Admin - Voluntários
 import ListaVoluntarios from "./Pages/Voluntarios/ListaVoluntarios";
 import FormularioVoluntario from "./Pages/Voluntarios/FormularioVoluntario";
 import DetalhesVoluntario from "./Pages/Voluntarios/DetalhesVoluntario";
+
+// Admin - Assistidos
 import ListaAssistidos from "./Pages/PessoasAssistidas/ListaAssistidos";
 import FormularioAssistido from "./Pages/PessoasAssistidas/FormularioAssistido";
 import DetalhesAssistido from "./Pages/PessoasAssistidas/DetalhesAssistido";
-import CadastroVoluntario from "./Pages/Auth/CadastroVoluntario";
+
+// Admin - Aprovações
+import Aprovacoes from "./Pages/Admin/Aprovacoes";
+
+// Voluntário
+import DashboardVoluntario from "./Pages/Voluntarios/DashboardVoluntario";
 import MeusCertificados from "./Pages/Voluntarios/MeusCertificados";
+
+// Atividades
+import Atividades from "./Pages/Admin/Atividades";
+
+// --- Componentes de Proteção ---
 
 function Protegida({ children }) {
   const { autenticado } = useAuth();
   return autenticado ? children : <Navigate to="/login" replace />;
 }
 
+function ApenasAdmin({ children }) {
+  const { sessao } = useAuth();
+  if (sessao?.tipo !== "admin") {
+    return <Navigate to="/meu-dashboard" replace />;
+  }
+  return children;
+}
+
+// --- Rotas ---
+
 export default function AppRoutes() {
   return (
     <Routes>
+      {/* Rotas Públicas */}
       <Route path="/login" element={<Login />} />
+      <Route path="/cadastro" element={<CadastroVoluntario />} />
+
+      {/* Redirecionamento Inicial */}
+      <Route path="/" element={<Navigate to="/meu-dashboard" replace />} />
+
+      {/* Rotas do Voluntário Comum */}
       <Route
-        path="/admin/aprovacoes"
+        path="/meu-dashboard"
         element={
           <Protegida>
-            <Aprovacoes />
+            <DashboardVoluntario />
           </Protegida>
         }
       />
-      <Route path="/" element={<Navigate to="/voluntarios" />} />
-      <Route
-        path="/voluntarios"
-        element={
-          <Protegida>
-            <ListaVoluntarios />
-          </Protegida>
-        }
-      />
-      <Route
-        path="/voluntarios/novo"
-        element={
-          <Protegida>
-            <FormularioVoluntario />
-          </Protegida>
-        }
-      />
-      <Route
-        path="/voluntarios/:id"
-        element={
-          <Protegida>
-            <DetalhesVoluntario />
-          </Protegida>
-        }
-      />
-      <Route
-        path="/voluntarios/:id/editar"
-        element={
-          <Protegida>
-            <FormularioVoluntario />
-          </Protegida>
-        }
-      />
-      <Route
-        path="/assistidos"
-        element={
-          <Protegida>
-            <ListaAssistidos />
-          </Protegida>
-        }
-      />
-      <Route
-        path="/assistidos/novo"
-        element={
-          <Protegida>
-            <FormularioAssistido />
-          </Protegida>
-        }
-      />
-      <Route
-        path="/assistidos/:id"
-        element={
-          <Protegida>
-            <DetalhesAssistido />
-          </Protegida>
-        }
-      />
-      <Route
-        path="/assistidos/:id/editar"
-        element={
-          <Protegida>
-            <FormularioAssistido />
-          </Protegida>
-        }
-      />
-      <Route path="*" element={<Navigate to="/voluntarios" />} />
-      <Route path="/cadastro" element={<CadastroVoluntario />} />{" "}
-      {/* pública */}
       <Route
         path="/meus-certificados"
         element={
@@ -104,6 +69,116 @@ export default function AppRoutes() {
           </Protegida>
         }
       />
+
+      {/* Rotas do Admin - Voluntários */}
+      <Route
+        path="/voluntarios"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <ListaVoluntarios />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+      <Route
+        path="/voluntarios/novo"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <FormularioVoluntario />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+      <Route
+        path="/voluntarios/:id"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <DetalhesVoluntario />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+      <Route
+        path="/voluntarios/:id/editar"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <FormularioVoluntario />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+
+      {/* Rotas do Admin - Assistidos */}
+      <Route
+        path="/assistidos"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <ListaAssistidos />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+      <Route
+        path="/assistidos/novo"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <FormularioAssistido />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+      <Route
+        path="/assistidos/:id"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <DetalhesAssistido />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+      <Route
+        path="/assistidos/:id/editar"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <FormularioAssistido />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+
+      {/* Rotas do Admin - Aprovações */}
+      <Route
+        path="/admin/aprovacoes"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <Aprovacoes />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+
+      <Route
+        path="/admin/atividades"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <Atividades />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
+
+      {/* Rota 404 (Fallback) */}
+      <Route path="*" element={<Navigate to="/meu-dashboard" replace />} />
     </Routes>
   );
 }

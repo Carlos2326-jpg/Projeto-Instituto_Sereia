@@ -1,4 +1,5 @@
 const voluntarioModel = require('../models/voluntarioModel');
+const db = require('../config/database');
 const { cpfValido, limparCpf } = require('../utils/cpf');
 const { vazioParaNulo, emailValido, telefoneValido, dataValida } = require('../utils/validators');
 
@@ -22,7 +23,15 @@ function validar(dados) {
 }
 
 async function listar(req, res) {
-  const dados = await voluntarioModel.listarPorUsuario(req.usuarioLogado.id);
+  // Verifica se o usuário logado é admin
+  const [user] = await db.query('SELECT tipo FROM usuarios WHERE id = ?', [req.usuarioLogado.id]);
+  const isAdmin = user[0]?.tipo === 'admin';
+
+  // Se for admin, pega todos. Se não, pega só os do usuário.
+  const dados = isAdmin
+    ? await voluntarioModel.listarTodos()
+    : await voluntarioModel.listarPorUsuario(req.usuarioLogado.id);
+
   res.json(dados);
 }
 

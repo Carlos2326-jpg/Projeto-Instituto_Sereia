@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { X, Download, Award } from "lucide-react";
-import { Button } from "./Button";
-import { Input } from "./Input";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 import { adminService } from "../../Services/adminService";
 
 export function ModalCertificado({ voluntario, onClose }) {

@@ -10,7 +10,7 @@ const { gerarTermoPdf } = require('../utils/gerarTermoPdf');
 // Tela 1: Recebe os dados do form e gera o PDF para download
 async function gerarTermo(req, res) {
   const { nome, cpf, email, telefone, logradouro, numero, bairro, cidade } = req.body;
-  
+
   if (!nome || !cpf || !email) {
     return res.status(400).json({ erro: 'Nome, CPF e e-mail são obrigatórios.' });
   }
@@ -34,23 +34,24 @@ async function gerarTermo(req, res) {
 
     await gerarTermoPdf(dadosParaPdf, caminhoCompleto);
 
-    res.json({ 
-      mensagem: 'Termo gerado com sucesso. Faça o download e envie assinado.', 
-      arquivoUrl: `/uploads/${nomeArquivo}` 
+    res.json({
+      mensagem: 'Termo gerado com sucesso. Faça o download e envie assinado.',
+      arquivoUrl: `/uploads/${nomeArquivo}`
     });
   } catch (err) {
     console.error('❌ ERRO AO GERAR PDF:', err);
     // --- NOVO: retorna o erro real para facilitar o debug ---
-    res.status(500).json({ 
+    res.status(500).json({
       erro: 'Erro ao gerar o termo.',
-      detalhe: err.message 
+      detalhe: err.message
     });
   }
 }
 
 // Tela 2: Recebe o formulário final + o PDF assinado
 async function finalizarCadastro(req, res) {
-  const { nome, cpf, email, telefone, senha } = req.body;
+  // Adicionado data_nascimento e complemento
+  const { nome, cpf, email, telefone, senha, cidade, data_nascimento, complemento, bairro, logradouro, numero, cep } = req.body;
   const arquivoAssinado = req.file;
 
   if (!arquivoAssinado) {
@@ -61,39 +62,52 @@ async function finalizarCadastro(req, res) {
     return res.status(400).json({ erro: 'A senha precisa ter pelo menos 8 caracteres.' });
   }
 
+  const conexao = await db.getConnection();
+  await conexao.beginTransaction();
+
   try {
-    // 1. Cria o usuário (login = email)
     const senhaHash = await bcrypt.hash(senha, 10);
-    const usuarioId = await usuarioModel.criar({
-      nome,
-      usuario: email, // Login será o e-mail
-      senhaHash
-    });
 
-    // 2. Atualiza o tipo do usuário para 'voluntario'
-    await db.query("UPDATE usuarios SET tipo = 'voluntario' WHERE id = ?", [usuarioId]);
+    const [userExistente] = await conexao.query('SELECT id FROM usuarios WHERE usuario = ?', [email]);
+    if (userExistente.length > 0) throw new Error('Este e-mail já está cadastrado.');
 
-    // 3. Cria o voluntário atrelado a esse usuário
-    await db.query(
-      `INSERT INTO voluntarios (usuario_id, nome, email, telefone, cpf, cidade) 
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [usuarioId, nome, email, telefone, limparCpf(cpf), cidade || null]
+    const [userResult] = await conexao.query(
+      "INSERT INTO usuarios (nome, usuario, senha_hash, tipo) VALUES (?, ?, ?, 'voluntario')",
+      [nome, email, senhaHash]
+    );
+    const usuarioId = userResult.insertId;
+
+    const cpfLimpo = limparCpf(cpf);
+    if (!cpfLimpo) throw new Error('CPF inválido.');
+
+    // Atualizado com os novos campos
+    await conexao.query(
+      `INSERT INTO voluntarios (
+        usuario_id, nome, email, telefone, cpf, cidade, data_nascimento, complemento, bairro, logradouro, numero, cep, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Ativo')`,
+      [
+        usuarioId, nome, email, telefone, cpfLimpo, cidade || null,
+        data_nascimento || null, complemento || null, bairro || null,
+        logradouro || null, numero || null, cep || null
+      ]
     );
 
-    // 4. Registra o termo com status Pendente
-    await db.query(
-      `INSERT INTO termos_voluntarios (usuario_id, arquivo_assinado, status) 
-       VALUES (?, ?, 'Pendente')`,
+    await conexao.query(
+      `INSERT INTO termos_voluntarios (usuario_id, arquivo_assinado, status) VALUES (?, ?, 'Pendente')`,
       [usuarioId, arquivoAssinado.filename]
     );
 
-    res.status(201).json({ mensagem: 'Cadastro realizado! Aguarde a aprovação do seu termo pelo administrador.' });
+    await conexao.commit();
+    res.status(201).json({ mensagem: 'Cadastro realizado! Aguarde a aprovação.' });
+
   } catch (err) {
-    if (err.code === 'ER_DUP_ENTRY') {
-      return res.status(409).json({ erro: 'Este e-mail já está cadastrado.' });
-    }
+    await conexao.rollback();
     console.error(err);
-    res.status(500).json({ erro: 'Erro ao finalizar o cadastro.' });
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ erro: 'E-mail ou CPF já cadastrado.' });
+    if (err.message.includes('e-mail')) return res.status(409).json({ erro: err.message });
+    return res.status(500).json({ erro: 'Erro ao finalizar o cadastro. Tente novamente.' });
+  } finally {
+    conexao.release();
   }
 }
 

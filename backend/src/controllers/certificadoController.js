@@ -96,4 +96,72 @@ async function meusCertificados(req, res) {
   res.json(certificados);
 }
 
-module.exports = { emitirCertificado, baixarCertificado, meusCertificados };
+async function emitirPorAtividade(req, res) {
+  const { atividadeId } = req.params;
+
+  try {
+    const [vinculo] = await db.query(`
+      SELECT va.id as vinculo_id, a.nome as evento, a.carga_horaria, a.data_inicio, a.data_fim,
+             v.id as voluntario_id, v.nome, v.cpf
+      FROM voluntarios_atividades va
+      JOIN atividades a ON a.id = va.atividade_id
+      JOIN voluntarios v ON v.id = va.voluntario_id
+      WHERE a.id = ? AND v.usuario_id = ? AND va.certificado_emitido = FALSE
+    `, [atividadeId, req.usuarioLogado.id]);
+
+    if (!vinculo[0]) {
+      return res.status(400).json({ erro: 'Atividade não encontrada ou certificado já emitido.' });
+    }
+
+    const dados = vinculo[0];
+    const codigoValidacao = `CERT-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+    // Formata o período para o PDF: "01/01/2024 a 05/01/2024"
+    const dtInicio = new Date(dados.data_inicio + 'T00:00:00').toLocaleDateString('pt-BR');
+    const dtFim = new Date(dados.data_fim + 'T00:00:00').toLocaleDateString('pt-BR');
+    const periodo = `${dtInicio} a ${dtFim}`;
+
+    // Salva na tabela de certificados
+    const [result] = await db.query(
+      `INSERT INTO certificados (voluntario_id, evento, carga_horaria, data_inicio, data_fim, codigo_validacao) 
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [dados.voluntario_id, dados.evento, dados.carga_horaria, dados.data_inicio, dados.data_fim, codigoValidacao]
+    );
+
+    // Prepara os dados para o PDF
+    const dadosPdf = {
+      nome: dados.nome,
+      cpfMascarado: formatarCpf(dados.cpf),
+      evento: dados.evento,
+      carga_horaria: dados.carga_horaria,
+      periodo: periodo, // Agora vai "01/01/2024 a 05/01/2024"
+      codigo_validacao: codigoValidacao
+    };
+
+    // Gera o PDF
+    const nomeArquivo = `certificado-${result.insertId}.pdf`;
+    const caminhoCompleto = path.resolve(__dirname, '..', '..', 'uploads', nomeArquivo);
+    await gerarCertificadoPdf(dadosPdf, caminhoCompleto);
+
+    // Marca como emitido
+    await db.query('UPDATE voluntarios_atividades SET certificado_emitido = TRUE WHERE id = ?', [dados.vinculo_id]);
+
+    res.status(201).json({
+      mensagem: 'Certificado emitido!',
+      certificadoId: result.insertId,
+      arquivoUrl: `/uploads/${nomeArquivo}`
+    });
+
+  } catch (erro) {
+    console.error(erro);
+    res.status(500).json({ erro: 'Erro ao emitir certificado.' });
+  }
+}
+
+
+module.exports = {
+  emitirCertificado,
+  baixarCertificado,
+  meusCertificados,
+  emitirPorAtividade
+};

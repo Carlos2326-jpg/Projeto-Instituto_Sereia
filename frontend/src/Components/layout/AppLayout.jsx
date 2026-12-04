@@ -9,6 +9,8 @@ import {
   Bell,
   ShieldCheck,
   Award,
+  LayoutDashboard,
+  Calendar
 } from "lucide-react";
 import "../../Assets/Styles/layout/AppLayout.css";
 import { useAuth } from "../../Controllers/AuthContext";
@@ -20,17 +22,21 @@ export function AppLayout({ children }) {
   const [menuAberto, setMenuAberto] = useState(false);
 
   const { sair, sessao } = useAuth();
-  const isAdmin = sessao?.tipo === "admin";
 
-  // Descobre a página atual para o breadcrumb
-  let paginaAtual = "Voluntários";
-  if (location.pathname.includes("assistidos")) {
+  // Blindagem: tenta ler do contexto, se falhar, lê do sessionStorage
+  const sessaoAtual =
+    sessao || JSON.parse(sessionStorage.getItem("sessao") || "null");
+  const isAdmin = sessaoAtual?.tipo === "admin";
+
+  // Breadcrumb dinâmico baseado na rota atual
+  let paginaAtual = "Início";
+  if (location.pathname.includes("voluntarios")) paginaAtual = "Voluntários";
+  if (location.pathname.includes("assistidos"))
     paginaAtual = "Pessoas Assistidas";
-  } else if (location.pathname.includes("admin/aprovacoes")) {
-    paginaAtual = "Aprovações";
-  } else if (location.pathname.includes("meus-certificados")) {
+  if (location.pathname.includes("aprovacoes")) paginaAtual = "Aprovações";
+  if (location.pathname.includes("meu-dashboard")) paginaAtual = "Meu Painel";
+  if (location.pathname.includes("meus-certificados"))
     paginaAtual = "Meus Certificados";
-  }
 
   function handleSair() {
     sair();
@@ -48,7 +54,7 @@ export function AppLayout({ children }) {
               textTransform: "uppercase",
             }}
           >
-            Instituto
+            INSTITUTO
           </p>
           <h1>sereia</h1>
           <p style={{ fontSize: "0.75rem", opacity: 0.7 }}>
@@ -58,6 +64,7 @@ export function AppLayout({ children }) {
 
         <nav className="sidebar-menu">
           {isAdmin ? (
+            /* ================= MENU ADMIN ================= */
             <>
               <NavLink to="/voluntarios" className="menu-item">
                 <Users size={18} /> Voluntários
@@ -68,9 +75,16 @@ export function AppLayout({ children }) {
               <NavLink to="/admin/aprovacoes" className="menu-item">
                 <ShieldCheck size={18} /> Aprovações
               </NavLink>
+              <NavLink to="/admin/atividades" className="menu-item">
+                <Calendar size={18} /> Atividades
+              </NavLink>
             </>
           ) : (
+            /* ================= MENU VOLUNTÁRIO ================= */
             <>
+              <NavLink to="/meu-dashboard" className="menu-item">
+                <LayoutDashboard size={18} /> Meu Painel
+              </NavLink>
               <NavLink to="/meus-certificados" className="menu-item">
                 <Award size={18} /> Meus Certificados
               </NavLink>
@@ -126,8 +140,8 @@ export function AppLayout({ children }) {
           />
 
           <div className="user-profile">
-            <Avatar nome={sessao?.nome} />
-            <span>{sessao?.nome || "Usuário"}</span>
+            <Avatar nome={sessaoAtual?.nome} />
+            <span>{sessaoAtual?.nome || "Usuário"}</span>
           </div>
         </div>
       </header>

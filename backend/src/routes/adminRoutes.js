@@ -3,6 +3,7 @@ const { asyncHandler } = require('../middlewares/errorHandler');
 const { autenticar } = require('../middlewares/auth');
 const { isAdmin } = require('../middlewares/isAdmin');
 const adminController = require('../controllers/adminController');
+const atividadeController = require('../controllers/atividadeController');
 const certificadoController = require('../controllers/certificadoController');
 
 const router = express.Router();
@@ -16,5 +17,8 @@ router.get('/termos/:id/download', asyncHandler(adminController.baixarTermo));
 // Rotas de certificados
 router.post('/certificados/voluntarios/:id', asyncHandler(certificadoController.emitirCertificado));
 router.get('/certificados/:id/download', asyncHandler(certificadoController.baixarCertificado));
+
+router.post('/atividades', asyncHandler(atividadeController.criarAtividade));
+router.get('/atividades', asyncHandler(atividadeController.listarAtividades));
 
 module.exports = router;
