@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const db = require('../config/database');
 const usuarioModel = require('../models/usuarioModel');
 const { assinarToken } = require('../utils/jwt');
 const { estaBloqueado, registrarErro, limparTentativas } = require('../middlewares/rateLimit');
@@ -33,8 +34,26 @@ async function login(req, res) {
 
   limparTentativas(ip);
 
+  // Verifica o tipo do usuário e, se for voluntário, se o termo está aprovado
+  const [dadosUsuario] = await db.query('SELECT tipo FROM usuarios WHERE id = ?', [encontrado.id]);
+  const tipo = dadosUsuario[0]?.tipo || 'voluntario';
+
+  if (tipo === 'voluntario') {
+    const [termo] = await db.query(
+      "SELECT status FROM termos_voluntarios WHERE usuario_id = ? ORDER BY id DESC LIMIT 1",
+      [encontrado.id]
+    );
+
+    if (!termo[0] || termo[0].status !== 'Aprovado') {
+      return res.status(403).json({
+        erro: 'Seu cadastro ainda está em análise. Aguarde a aprovação do seu termo de voluntário.',
+        pendente: true,
+      });
+    }
+  }
+
   const token = assinarToken({ id: encontrado.id, usuario: encontrado.usuario });
-  res.json({ token, nome: encontrado.nome });
+  res.json({ token, nome: encontrado.nome, tipo });
 }
 
 async function trocarSenha(req, res) {
