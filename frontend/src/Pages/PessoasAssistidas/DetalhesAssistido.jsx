@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Calendar } from "lucide-react";
+import { useNavigate, useParams} from "react-router-dom";
+import { ArrowLeft, Calendar, AlertTriangle } from "lucide-react";
 import { AppLayout } from "../../Components/layout/AppLayout";
 import { Button } from "../../Components/ui/Button";
 import { Badge } from "../../Components/ui/Badge";
@@ -42,6 +42,20 @@ export default function DetalhesAssistido() {
       setAssistido({ ...assistido, status: novoStatus });
     } catch (erro) {
       alert("Erro ao alterar status.");
+    }
+  }
+
+  async function marcarComoFalecido() {
+    const confirmar = window.confirm(
+      "⚠️ ATENÇÃO: Esta ação é IRREVERSÍVEL.\n\nO cadastro será bloqueado permanentemente e os dados não poderão ser editados. Confirma?",
+    );
+    if (!confirmar) return;
+
+    try {
+      await assistidoService.alterarStatus(id, "Falecido");
+      setAssistido({ ...assistido, status: "Falecido" });
+    } catch (erro) {
+      alert(erro.response?.data?.erro || "Erro ao alterar status.");
     }
   }
 
@@ -123,18 +137,55 @@ export default function DetalhesAssistido() {
           </div>
         </div>
 
-        <div className="action-buttons">
-          <Button
-            variant="primary"
-            onClick={() => navigate(`/assistidos/${assistido.id}/editar`)}
-          >
-            Editar cadastro
-          </Button>
-          <Button variant="outline" onClick={alternarStatus}>
-            {assistido.status === "Ativo"
-              ? "Inativar cadastro"
-              : "Ativar cadastro"}
-          </Button>
+        <div
+          className="action-buttons"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "12px",
+          }}
+        >
+          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+            {assistido.status !== "Falecido" && (
+              <>
+                <Button
+                  variant="primary"
+                  onClick={() =>
+                    navigate(`/assistidos/${assistido.id}/editar`)
+                  }
+                >
+                  Editar cadastro
+                </Button>
+                <Button variant="outline" onClick={alternarStatus}>
+                  {assistido.status === "Ativo"
+                    ? "Inativar cadastro"
+                    : "Ativar cadastro"}
+                </Button>
+              </>
+            )}
+          </div>
+
+          {assistido.status !== "Falecido" && (
+            <button
+              onClick={marcarComoFalecido}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                background: "transparent",
+                border: "1px solid var(--color-danger-text)",
+                color: "var(--color-danger-text)",
+                padding: "0.75rem 1.25rem",
+                borderRadius: "var(--border-radius-sm)",
+                fontSize: "0.875rem",
+                fontWeight: "500",
+                cursor: "pointer",
+              }}
+            >
+              <AlertTriangle size={16} /> Marcar como falecido
+            </button>
+          )}
         </div>
 
         {/* TODO: MOCK — remover quando histórico real for implementado */}
