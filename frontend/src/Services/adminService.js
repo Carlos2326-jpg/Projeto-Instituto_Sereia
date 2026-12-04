@@ -13,4 +13,13 @@ export const adminService = {
     // Retorna a URL do backend (para usar em <a href>)
     return `http://localhost:3001/admin/termos/${id}/download`;
   },
+
+  emitirCertificado: async (voluntarioId, dados) => {
+    const { data } = await api.post(`/admin/certificados/voluntarios/${voluntarioId}`, dados);
+    return data;
+  },
+
+  getUrlDownloadCertificado: (certificadoId) => {
+    return `http://localhost:3001/admin/certificados/${certificadoId}/download`;
+  },
 };

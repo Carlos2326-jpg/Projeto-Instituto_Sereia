@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Award, Calendar, AlertTriangle} from "lucide-react";
+import { ArrowLeft, Award, Calendar } from "lucide-react";
 import { AppLayout } from "../../Components/layout/AppLayout";
 import { Button } from "../../Components/ui/Button";
 import { Badge } from "../../Components/ui/Badge";
+import { ModalCertificado } from "../../Components/modal/ModalCertificado";
 import { voluntarioService } from "../../Services/voluntariosService";
+import { useAuth } from "../../Controllers/AuthContext";
 import {
   formatarCodigo,
   formatarCpf,
@@ -16,8 +18,10 @@ import "../../Assets/Styles/Pages/Voluntarios/DetalhesVoluntario.css";
 export default function DetalhesVoluntario() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { sessao } = useAuth();
   const [voluntario, setVoluntario] = useState(null);
   const [carregando, setCarregando] = useState(true);
+  const [modalCertificadoAberto, setModalCertificadoAberto] = useState(false);
 
   useEffect(() => {
     carregarVoluntario();
@@ -42,20 +46,6 @@ export default function DetalhesVoluntario() {
       setVoluntario({ ...voluntario, status: novoStatus });
     } catch (erro) {
       alert("Erro ao alterar status.");
-    }
-  }
-
-  async function marcarComoFalecido() {
-    const confirmar = window.confirm(
-      "⚠️ ATENÇÃO: Esta ação é IRREVERSÍVEL.\n\nO cadastro será bloqueado permanentemente e os dados não poderão ser editados. Confirma?",
-    );
-    if (!confirmar) return;
-
-    try {
-      await voluntarioService.alterarStatus(id, "Falecido");
-      setVoluntario({ ...voluntario, status: "Falecido" });
-    } catch (erro) {
-      alert(erro.response?.data?.erro || "Erro ao alterar status.");
     }
   }
 
@@ -137,54 +127,34 @@ export default function DetalhesVoluntario() {
           </div>
         </div>
 
-        <div
-          className="action-buttons"
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-            {voluntario.status !== "Falecido" && (
-              <>
-                <Button
-                  variant="primary"
-                  onClick={() =>
-                    navigate(`/voluntarios/${voluntario.id}/editar`)
-                  }
-                >
-                  Editar cadastro
-                </Button>
-                <Button variant="outline" onClick={alternarStatus}>
-                  {voluntario.status === "Ativo"
-                    ? "Inativar cadastro"
-                    : "Ativar cadastro"}
-                </Button>
-              </>
-            )}
-          </div>
+        <div className="action-buttons">
+          <Button
+            variant="primary"
+            onClick={() => navigate(`/voluntarios/${voluntario.id}/editar`)}
+          >
+            Editar cadastro
+          </Button>
+          <Button variant="outline" onClick={alternarStatus}>
+            {voluntario.status === "Ativo"
+              ? "Inativar cadastro"
+              : "Ativar cadastro"}
+          </Button>
 
-          {voluntario.status !== "Falecido" && (
-            <button
-              onClick={marcarComoFalecido}
+          {/* Botão exclusivo para Admin */}
+          {sessao?.tipo === "admin" && (
+            <Button
+              variant="outline"
               style={{
+                color: "var(--color-primary)",
+                borderColor: "var(--color-primary)",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "6px",
-                background: "transparent",
-                border: "1px solid var(--color-danger-text)",
-                color: "var(--color-danger-text)",
-                padding: "0.75rem 1.25rem",
-                borderRadius: "var(--border-radius-sm)",
-                fontSize: "0.875rem",
-                fontWeight: "500",
-                cursor: "pointer",
+                gap: "8px",
               }}
+              onClick={() => setModalCertificadoAberto(true)}
             >
-              <AlertTriangle size={16} /> Marcar como falecido
-            </button>
+              <Award size={18} /> Emitir Certificado
+            </Button>
           )}
         </div>
 
@@ -243,6 +213,14 @@ export default function DetalhesVoluntario() {
           </Button>
         </div>
       </div>
+
+      {/* Modal de emissão de certificado */}
+      {modalCertificadoAberto && (
+        <ModalCertificado
+          voluntario={voluntario}
+          onClose={() => setModalCertificadoAberto(false)}
+        />
+      )}
     </AppLayout>
   );
 }

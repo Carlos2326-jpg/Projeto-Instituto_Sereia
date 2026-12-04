@@ -21,4 +21,10 @@ function limparCpf(cpf) {
   return String(cpf || '').replace(/\D/g, '');
 }
 
-module.exports = { cpfValido, limparCpf };
+function formatarCpf(cpf) {
+  if (!cpf) return 'Não informado';
+  const cpfLimpo = String(cpf).padStart(11, '0'); // Garante 11 dígitos
+  return `***.${cpfLimpo.slice(3, 6)}.${cpfLimpo.slice(6, 9)}-**`;
+}
+
+module.exports = { cpfValido, limparCpf, formatarCpf };

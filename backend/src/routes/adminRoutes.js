@@ -3,13 +3,18 @@ const { asyncHandler } = require('../middlewares/errorHandler');
 const { autenticar } = require('../middlewares/auth');
 const { isAdmin } = require('../middlewares/isAdmin');
 const adminController = require('../controllers/adminController');
+const certificadoController = require('../controllers/certificadoController');
 
 const router = express.Router();
+router.use(autenticar, isAdmin);
 
-router.use(autenticar, isAdmin); // Protege todas as rotas abaixo
-
+// Rotas de termos
 router.get('/termos', asyncHandler(adminController.listarTermos));
 router.patch('/termos/:id', asyncHandler(adminController.avaliarTermo));
 router.get('/termos/:id/download', asyncHandler(adminController.baixarTermo));
+
+// Rotas de certificados
+router.post('/certificados/voluntarios/:id', asyncHandler(certificadoController.emitirCertificado));
+router.get('/certificados/:id/download', asyncHandler(certificadoController.baixarCertificado));
 
 module.exports = router;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../Controllers/AuthContext";
 import { Input } from "../../Components/ui/Input";
@@ -19,9 +19,16 @@ export default function Login() {
     setErro("");
     try {
       await entrar(usuario, senha);
-      navigate("/voluntarios");
+      navigate("/voluntarios"); // será redirecionado pelo ProtectedRoute/Menu se for voluntário
     } catch (err) {
-      setErro(err.response?.data?.erro || "Não foi possível conectar ao servidor.");
+      // Se for erro de cadastro pendente (status 403), mostramos a mensagem específica
+      if (err.response?.status === 403 && err.response?.data?.pendente) {
+        setErro(err.response.data.erro);
+      } else {
+        setErro(
+          err.response?.data?.erro || "Não foi possível conectar ao servidor.",
+        );
+      }
     }
   }
 
@@ -35,7 +42,10 @@ export default function Login() {
         </div>
 
         <div className="branding-frase">
-          <h2>O cuidado aproxima.<br/>A gestão fortalece.</h2>
+          <h2>
+            O cuidado aproxima.
+            <br />A gestão fortalece.
+          </h2>
           <p>Pessoas, encontros e histórias conectados em um só lugar.</p>
         </div>
 
@@ -45,7 +55,6 @@ export default function Login() {
       {/* Lado Direito - Formulário */}
       <div className="login-form-wrapper">
         <div className="login-form-content">
-          
           {/* Cabeçalho Mobile (Só aparece no mobile) */}
           <div className="mobile-header">
             <p className="branding-instituto">INSTITUTO SEREIA</p>
@@ -53,7 +62,9 @@ export default function Login() {
           </div>
 
           <h2 className="login-title">Bem-vindo de volta</h2>
-          <p className="login-subtitle">Acesse sua conta para continuar cuidando do que importa.</p>
+          <p className="login-subtitle">
+            Acesse sua conta para continuar cuidando do que importa.
+          </p>
 
           <form onSubmit={handleSubmit}>
             <Input
@@ -84,12 +95,44 @@ export default function Login() {
               </button>
             </div>
 
-            <a href="#" className="forgot-password" onClick={(e) => e.preventDefault()}>
-              Esqueceu sua senha?
-            </a>
+            {/* Substitui o antigo "Esqueceu sua senha?" */}
+            <div
+              style={{
+                textAlign: "center",
+                marginBottom: "24px",
+                marginTop: "8px",
+              }}
+            >
+              <span
+                style={{
+                  color: "var(--color-text-muted)",
+                  fontSize: "0.875rem",
+                }}
+              >
+                Deseja ser voluntário?{" "}
+              </span>
+              <Link
+                to="/cadastro"
+                style={{
+                  color: "var(--color-primary)",
+                  fontWeight: 500,
+                  fontSize: "0.875rem",
+                  textDecoration: "none",
+                }}
+              >
+                Cadastre-se aqui
+              </Link>
+            </div>
 
             {erro && (
-              <p style={{ color: "var(--color-danger-text)", marginBottom: "16px", fontSize: "0.875rem" }}>
+              <p
+                style={{
+                  color: "var(--color-danger-text)",
+                  marginBottom: "16px",
+                  fontSize: "0.875rem",
+                  textAlign: "center",
+                }}
+              >
                 {erro}
               </p>
             )}
@@ -107,7 +150,6 @@ export default function Login() {
             <p>Acesso exclusivo à equipe do Instituto Sereia.</p>
             <p>Seus dados são tratados com segurança e responsabilidade.</p>
           </div>
-
         </div>
 
         <p className="copyright-text">

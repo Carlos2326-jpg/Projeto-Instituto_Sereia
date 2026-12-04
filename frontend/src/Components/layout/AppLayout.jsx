@@ -8,6 +8,7 @@ import {
   Search,
   Bell,
   ShieldCheck,
+  Award,
 } from "lucide-react";
 import "../../Assets/Styles/layout/AppLayout.css";
 import { useAuth } from "../../Controllers/AuthContext";
@@ -19,14 +20,16 @@ export function AppLayout({ children }) {
   const [menuAberto, setMenuAberto] = useState(false);
 
   const { sair, sessao } = useAuth();
+  const isAdmin = sessao?.tipo === "admin";
 
   // Descobre a página atual para o breadcrumb
   let paginaAtual = "Voluntários";
   if (location.pathname.includes("assistidos")) {
     paginaAtual = "Pessoas Assistidas";
-  }
-  if (location.pathname.includes("admin")) {
+  } else if (location.pathname.includes("admin/aprovacoes")) {
     paginaAtual = "Aprovações";
+  } else if (location.pathname.includes("meus-certificados")) {
+    paginaAtual = "Meus Certificados";
   }
 
   function handleSair() {
@@ -54,18 +57,24 @@ export function AppLayout({ children }) {
         </div>
 
         <nav className="sidebar-menu">
-          <NavLink to="/voluntarios" className="menu-item">
-            <Users size={18} /> Voluntários
-          </NavLink>
-          <NavLink to="/assistidos" className="menu-item">
-            <Heart size={18} /> Pessoas Assistidas
-          </NavLink>
-
-          {/* Apenas administradores veem esta opção */}
-          {sessao?.tipo === "admin" && (
-            <NavLink to="/admin/aprovacoes" className="menu-item">
-              <ShieldCheck size={18} /> Aprovações
-            </NavLink>
+          {isAdmin ? (
+            <>
+              <NavLink to="/voluntarios" className="menu-item">
+                <Users size={18} /> Voluntários
+              </NavLink>
+              <NavLink to="/assistidos" className="menu-item">
+                <Heart size={18} /> Pessoas Assistidas
+              </NavLink>
+              <NavLink to="/admin/aprovacoes" className="menu-item">
+                <ShieldCheck size={18} /> Aprovações
+              </NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink to="/meus-certificados" className="menu-item">
+                <Award size={18} /> Meus Certificados
+              </NavLink>
+            </>
           )}
         </nav>
 

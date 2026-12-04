@@ -32,12 +32,14 @@ async function login(req, res) {
     return res.status(401).json({ erro: mensagemErro });
   }
 
+  // Limpa tentativas após login bem-sucedido
   limparTentativas(ip);
 
-  // Verifica o tipo do usuário e, se for voluntário, se o termo está aprovado
+  // Busca o tipo do usuário
   const [dadosUsuario] = await db.query('SELECT tipo FROM usuarios WHERE id = ?', [encontrado.id]);
   const tipo = dadosUsuario[0]?.tipo || 'voluntario';
 
+  // Se for voluntário, verifica se o termo está aprovado
   if (tipo === 'voluntario') {
     const [termo] = await db.query(
       "SELECT status FROM termos_voluntarios WHERE usuario_id = ? ORDER BY id DESC LIMIT 1",
@@ -47,13 +49,20 @@ async function login(req, res) {
     if (!termo[0] || termo[0].status !== 'Aprovado') {
       return res.status(403).json({
         erro: 'Seu cadastro ainda está em análise. Aguarde a aprovação do seu termo de voluntário.',
-        pendente: true,
+        pendente: true
       });
     }
   }
 
+  // Gera o token com id e usuário
   const token = assinarToken({ id: encontrado.id, usuario: encontrado.usuario });
-  res.json({ token, nome: encontrado.nome, tipo });
+
+  // Retorna token, nome e tipo
+  res.json({
+    token,
+    nome: encontrado.nome,
+    tipo
+  });
 }
 
 async function trocarSenha(req, res) {
