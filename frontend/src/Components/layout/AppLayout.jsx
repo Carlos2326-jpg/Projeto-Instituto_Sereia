@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Users, Heart, LogOut, Menu, Search, Bell } from "lucide-react";
+import {
+  Users,
+  Heart,
+  LogOut,
+  Menu,
+  Search,
+  Bell,
+  ShieldCheck,
+} from "lucide-react";
 import "../../Assets/Styles/layout/AppLayout.css";
 import { useAuth } from "../../Controllers/AuthContext";
 import { Avatar } from "../ui/Avatar";
@@ -16,6 +24,9 @@ export function AppLayout({ children }) {
   let paginaAtual = "Voluntários";
   if (location.pathname.includes("assistidos")) {
     paginaAtual = "Pessoas Assistidas";
+  }
+  if (location.pathname.includes("admin")) {
+    paginaAtual = "Aprovações";
   }
 
   function handleSair() {
@@ -49,6 +60,13 @@ export function AppLayout({ children }) {
           <NavLink to="/assistidos" className="menu-item">
             <Heart size={18} /> Pessoas Assistidas
           </NavLink>
+
+          {/* Apenas administradores veem esta opção */}
+          {sessao?.tipo === "admin" && (
+            <NavLink to="/admin/aprovacoes" className="menu-item">
+              <ShieldCheck size={18} /> Aprovações
+            </NavLink>
+          )}
         </nav>
 
         <div className="sidebar-footer">
