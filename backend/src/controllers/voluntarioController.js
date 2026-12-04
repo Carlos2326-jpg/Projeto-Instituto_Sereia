@@ -75,6 +75,13 @@ async function atualizar(req, res) {
   const { id } = req.params;
   const cpf = limparCpf(req.body.cpf);
 
+  // NOVO: Bloqueia edição se estiver Falecido
+  const atual = await voluntarioModel.buscarPorIdEUsuario(id, donoId);
+  if (!atual) return res.status(404).json({ erro: 'Voluntário não encontrado.' });
+  if (atual.status === 'Falecido') {
+    return res.status(403).json({ erro: 'Não é possível editar os dados de um voluntário falecido por questões de segurança.' });
+  }
+
   const dados = {
     nome: String(req.body.nome || '').trim(),
     email: vazioParaNulo(req.body.email),
@@ -93,33 +100,41 @@ async function atualizar(req, res) {
   };
 
   const erroValidacao = validar(dados);
-  if (erroValidacao) {
-    return res.status(400).json({ erro: erroValidacao });
-  }
+  if (erroValidacao) return res.status(400).json({ erro: erroValidacao });
 
   const jaExiste = await voluntarioModel.existeCpfNoUsuario(cpf, donoId, id);
-  if (jaExiste) {
-    return res.status(409).json({ erro: 'Você já cadastrou outro voluntário com este CPF.' });
-  }
+  if (jaExiste) return res.status(409).json({ erro: 'Você já cadastrou outro voluntário com este CPF.' });
 
   const linhasAfetadas = await voluntarioModel.atualizar(id, donoId, dados);
-  if (linhasAfetadas === 0) {
-    return res.status(404).json({ erro: 'Voluntário não encontrado.' });
-  }
+  if (linhasAfetadas === 0) return res.status(404).json({ erro: 'Voluntário não encontrado.' });
+
   res.json({ mensagem: 'Voluntário atualizado com sucesso!' });
 }
 
+
 async function alterarStatus(req, res) {
   const { status } = req.body;
-  if (!['Ativo', 'Inativo'].includes(status)) {
+  const donoId = req.usuarioLogado.id;
+  const { id } = req.params;
+
+  // NOVO: Aceita 'Falecido'
+  if (!['Ativo', 'Inativo', 'Falecido'].includes(status)) {
     return res.status(400).json({ erro: 'Status inválido.' });
   }
-  const linhasAfetadas = await voluntarioModel.atualizarStatus(req.params.id, req.usuarioLogado.id, status);
-  if (linhasAfetadas === 0) {
-    return res.status(404).json({ erro: 'Voluntário não encontrado.' });
+
+  // NOVO: Bloqueia se já estiver Falecido (não pode voltar atrás)
+  const atual = await voluntarioModel.buscarPorIdEUsuario(id, donoId);
+  if (!atual) return res.status(404).json({ erro: 'Voluntário não encontrado.' });
+  if (atual.status === 'Falecido') {
+    return res.status(403).json({ erro: 'Este registro está bloqueado e não pode ter o status alterado.' });
   }
+
+  const linhasAfetadas = await voluntarioModel.atualizarStatus(id, donoId, status);
+  if (linhasAfetadas === 0) return res.status(404).json({ erro: 'Voluntário não encontrado.' });
+
   res.json({ mensagem: 'Status atualizado!' });
 }
+
 
 async function excluir(req, res) {
   const linhasAfetadas = await voluntarioModel.excluir(req.params.id, req.usuarioLogado.id);

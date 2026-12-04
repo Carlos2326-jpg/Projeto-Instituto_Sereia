@@ -68,6 +68,12 @@ async function atualizar(req, res) {
     return res.status(400).json({ erro: erroValidacao });
   }
 
+  const atual = await assistidoModel.buscarPorIdEUsuario(id, req.usuarioLogado.id);
+  if (!atual) return res.status(404).json({ erro: 'Pessoa assistida não encontrada.' });
+  if (atual.status === 'Falecido') {
+    return res.status(403).json({ erro: 'Não é possível editar os dados de uma pessoa falecida por questões de segurança.' });
+  }
+
   const linhasAfetadas = await assistidoModel.atualizar(req.params.id, req.usuarioLogado.id, a);
   if (linhasAfetadas === 0) {
     return res.status(404).json({ erro: 'Pessoa assistida não encontrada.' });
@@ -77,9 +83,14 @@ async function atualizar(req, res) {
 
 async function alterarStatus(req, res) {
   const { status } = req.body;
-  if (!['Ativo', 'Inativo'].includes(status)) {
+  if (!['Ativo', 'Inativo', 'Falecido'].includes(status)) {
     return res.status(400).json({ erro: 'Status inválido.' });
   }
+  const atual = await assistidoModel.buscarPorIdEUsuario(req.params.id, req.usuarioLogado.id);
+  if (atual?.status === 'Falecido') {
+    return res.status(403).json({ erro: 'Este registro está bloqueado e não pode ter o status alterado.' });
+  }
+  
   const linhasAfetadas = await assistidoModel.atualizarStatus(req.params.id, req.usuarioLogado.id, status);
   if (linhasAfetadas === 0) {
     return res.status(404).json({ erro: 'Pessoa assistida não encontrada.' });
