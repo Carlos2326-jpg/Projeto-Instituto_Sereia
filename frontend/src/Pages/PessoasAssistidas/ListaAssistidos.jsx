@@ -26,13 +26,13 @@ export default function ListaAssistidos() {
     }
   }
 
-  async function alternarStatus(id, statusAtual) {
-    const novoStatus = statusAtual === 'Ativo' ? 'Inativo' : 'Ativo';
+    // Altere a função alternarStatus para isto:
+  async function alternarStatus(id, novoStatus) {
     try {
       await assistidoService.alterarStatus(id, novoStatus);
       setAssistidos(assistidos.map(v => v.id === id ? { ...v, status: novoStatus } : v));
     } catch (erro) {
-      alert('Erro ao alterar status.');
+      alert(erro.response?.data?.erro || 'Erro ao alterar status.');
     }
   }
 
