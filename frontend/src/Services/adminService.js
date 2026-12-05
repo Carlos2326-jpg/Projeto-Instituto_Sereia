@@ -26,4 +26,11 @@ export const adminService = {
   getUrlDownloadCertificado: (certificadoId) => {
     return `http://localhost:3001/admin/certificados/${certificadoId}/download`;
   },
+
+  baixarTermoVoluntario: async (id) => {
+    const response = await api.get(`/admin/voluntarios/${id}/termo`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };

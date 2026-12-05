@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Award, Calendar } from "lucide-react";
+import { ArrowLeft, Award, Calendar, Download } from "lucide-react";
 import { AppLayout } from "../../Components/layout/AppLayout";
 import { Button } from "../../Components/ui/Button";
 import { Badge } from "../../Components/ui/Badge";
 import { ModalCertificado } from "../../Components/modal/ModalCertificado";
 import { voluntarioService } from "../../Services/voluntariosService";
+import { adminService } from "../../Services/adminService";
 import { useAuth } from "../../Controllers/AuthContext";
 import {
   formatarCodigo,
@@ -22,6 +23,7 @@ export default function DetalhesVoluntario() {
   const [voluntario, setVoluntario] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [modalCertificadoAberto, setModalCertificadoAberto] = useState(false);
+  const [baixandoTermo, setBaixandoTermo] = useState(false);
 
   useEffect(() => {
     carregarVoluntario();
@@ -46,6 +48,36 @@ export default function DetalhesVoluntario() {
       setVoluntario({ ...voluntario, status: novoStatus });
     } catch (erro) {
       alert("Erro ao alterar status.");
+    }
+  }
+
+  async function handleBaixarTermo() {
+    try {
+      setBaixandoTermo(true);
+      const blob = await adminService.baixarTermoVoluntario(voluntario.id);
+
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement("a");
+      link.href = url;
+
+      // Deixa o backend decidir o nome através do Content-Disposition
+      // Ou força o nome bonito no front também:
+      const dataAtual = new Date()
+        .toLocaleDateString("pt-BR")
+        .replace(/\//g, "-");
+      const nomeVoluntario = voluntario.nome.replace(/\s+/g, "_");
+      link.setAttribute(
+        "download",
+        `Termo_Adesao_${nomeVoluntario}_${dataAtual}.pdf`,
+      );
+
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode.removeChild(link);
+    } catch (erro) {
+      alert("Erro ao baixar o termo.");
+    } finally {
+      setBaixandoTermo(false);
     }
   }
 
@@ -90,7 +122,10 @@ export default function DetalhesVoluntario() {
           <div className="info-grid">
             <div className="info-item">
               <label>Código</label>
-              <p>{formatarCodigo(voluntario.id, "VOL")}</p>
+              <p style={{ fontFamily: "monospace", fontSize: "0.875rem" }}>
+                {voluntario.codigo_sereia ||
+                  formatarCodigo(voluntario.id, "VOL")}
+              </p>
             </div>
             <div className="info-item">
               <label>Status</label>
@@ -140,21 +175,32 @@ export default function DetalhesVoluntario() {
               : "Ativar cadastro"}
           </Button>
 
-          {/* Botão exclusivo para Admin */}
           {sessao?.tipo === "admin" && (
-            <Button
-              variant="outline"
-              style={{
-                color: "var(--color-primary)",
-                borderColor: "var(--color-primary)",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-              }}
-              onClick={() => setModalCertificadoAberto(true)}
-            >
-              <Award size={18} /> Emitir Certificado
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                onClick={handleBaixarTermo}
+                disabled={baixandoTermo}
+                style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              >
+                <Download size={18} />{" "}
+                {baixandoTermo ? "Baixando..." : "Baixar Termo"}
+              </Button>
+
+              <Button
+                variant="outline"
+                style={{
+                  color: "var(--color-primary)",
+                  borderColor: "var(--color-primary)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+                onClick={() => setModalCertificadoAberto(true)}
+              >
+                <Award size={18} /> Emitir Certificado
+              </Button>
+            </>
           )}
         </div>
 

@@ -27,4 +27,21 @@ function formatarCpf(cpf) {
   return `***.${cpfLimpo.slice(3, 6)}.${cpfLimpo.slice(6, 9)}-**`;
 }
 
-module.exports = { cpfValido, limparCpf, formatarCpf };
+function gerarIdentificadorSereia(cpf, tipo = 'voluntario') {
+  // Remove formatação do CPF
+  const cpfLimpo = String(cpf).replace(/\D/g, '');
+
+  if (cpfLimpo.length !== 11) return null; // Proteção
+
+  // 1. CGIS: Primeiros 9 dígitos
+  const cgis = cpfLimpo.substring(0, 9);
+
+  // 2. CODNIP: Do 6º ao 8º dígito (índices 5, 6 e 7 do array) + Código
+  const codigoTipo = tipo === 'voluntario' ? '1002' : '1013'; // Se não for voluntário, é assistido
+  const codnip = cpfLimpo.substring(5, 8) + codigoTipo;
+
+  // 3. Identificador Final
+  return `${cgis}-${codnip}`;
+}
+
+module.exports = { cpfValido, limparCpf, formatarCpf, gerarIdentificadorSereia };

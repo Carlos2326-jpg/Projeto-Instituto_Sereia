@@ -1,24 +1,14 @@
 const voluntarioModel = require('../models/voluntarioModel');
 const db = require('../config/database');
-const { cpfValido, limparCpf } = require('../utils/cpf');
+const { cpfValido, limparCpf, gerarIdentificadorSereia } = require('../utils/cpf');
 const { vazioParaNulo, emailValido, telefoneValido, dataValida } = require('../utils/validators');
 
 function validar(dados) {
-  if (!dados.nome || dados.nome.trim() === '') {
-    return 'Nome é obrigatório.';
-  }
-  if (!cpfValido(dados.cpf)) {
-    return 'CPF inválido. Confira os 11 números.';
-  }
-  if (!emailValido(dados.email)) {
-    return 'E-mail inválido.';
-  }
-  if (!telefoneValido(dados.telefone)) {
-    return 'Telefone inválido. Use DDD + número.';
-  }
-  if (!dataValida(dados.data_nascimento)) {
-    return 'Data de nascimento inválida.';
-  }
+  if (!dados.nome || dados.nome.trim() === '') return 'Nome é obrigatório.';
+  if (!cpfValido(dados.cpf)) return 'CPF inválido. Confira os 11 números.';
+  if (!emailValido(dados.email)) return 'E-mail inválido.';
+  if (!telefoneValido(dados.telefone)) return 'Telefone inválido. Use DDD + número.';
+  if (!dataValida(dados.data_nascimento)) return 'Data de nascimento inválida.';
   return null;
 }
 
@@ -27,7 +17,6 @@ async function listar(req, res) {
   const [user] = await db.query('SELECT tipo FROM usuarios WHERE id = ?', [req.usuarioLogado.id]);
   const isAdmin = user[0]?.tipo === 'admin';
 
-  // Se for admin, pega todos. Se não, pega só os do usuário.
   const dados = isAdmin
     ? await voluntarioModel.listarTodos()
     : await voluntarioModel.listarPorUsuario(req.usuarioLogado.id);
@@ -36,7 +25,19 @@ async function listar(req, res) {
 }
 
 async function buscar(req, res) {
-  const encontrado = await voluntarioModel.buscarPorIdEUsuario(req.params.id, req.usuarioLogado.id);
+  // 1. Descobre se quem está logado é admin
+  const [user] = await db.query('SELECT tipo FROM usuarios WHERE id = ?', [req.usuarioLogado.id]);
+  const isAdmin = user[0]?.tipo === 'admin';
+
+  let encontrado;
+
+  // 2. Se for admin, busca só pelo ID. Se não, busca pelo ID e pelo dono.
+  if (isAdmin) {
+    encontrado = await voluntarioModel.buscarPorId(req.params.id);
+  } else {
+    encontrado = await voluntarioModel.buscarPorIdEUsuario(req.params.id, req.usuarioLogado.id);
+  }
+
   if (!encontrado) {
     return res.status(404).json({ erro: 'Voluntário não encontrado.' });
   }
@@ -46,6 +47,7 @@ async function buscar(req, res) {
 async function criar(req, res) {
   const donoId = req.usuarioLogado.id;
   const cpf = limparCpf(req.body.cpf);
+  const codigo_sereia = gerarIdentificadorSereia(cpf, 'voluntario');
 
   const dados = {
     usuario_id: donoId,
@@ -53,6 +55,8 @@ async function criar(req, res) {
     email: vazioParaNulo(req.body.email),
     telefone: vazioParaNulo(req.body.telefone),
     cpf,
+    codigo_sereia,
+    codigo_sereia: gerarIdentificadorSereia(cpf, 'voluntario'), // GERA O CÓDIGO
     sexo: vazioParaNulo(req.body.sexo),
     idade: vazioParaNulo(req.body.idade),
     estado_civil: vazioParaNulo(req.body.estado_civil),
@@ -84,7 +88,6 @@ async function atualizar(req, res) {
   const { id } = req.params;
   const cpf = limparCpf(req.body.cpf);
 
-  // NOVO: Bloqueia edição se estiver Falecido
   const atual = await voluntarioModel.buscarPorIdEUsuario(id, donoId);
   if (!atual) return res.status(404).json({ erro: 'Voluntário não encontrado.' });
   if (atual.status === 'Falecido') {
@@ -120,18 +123,15 @@ async function atualizar(req, res) {
   res.json({ mensagem: 'Voluntário atualizado com sucesso!' });
 }
 
-
 async function alterarStatus(req, res) {
   const { status } = req.body;
   const donoId = req.usuarioLogado.id;
   const { id } = req.params;
 
-  // NOVO: Aceita 'Falecido'
   if (!['Ativo', 'Inativo', 'Falecido'].includes(status)) {
     return res.status(400).json({ erro: 'Status inválido.' });
   }
 
-  // NOVO: Bloqueia se já estiver Falecido (não pode voltar atrás)
   const atual = await voluntarioModel.buscarPorIdEUsuario(id, donoId);
   if (!atual) return res.status(404).json({ erro: 'Voluntário não encontrado.' });
   if (atual.status === 'Falecido') {
@@ -144,7 +144,6 @@ async function alterarStatus(req, res) {
   res.json({ mensagem: 'Status atualizado!' });
 }
 
-
 async function excluir(req, res) {
   const linhasAfetadas = await voluntarioModel.excluir(req.params.id, req.usuarioLogado.id);
   if (linhasAfetadas === 0) {
@@ -153,4 +152,11 @@ async function excluir(req, res) {
   res.json({ mensagem: 'Voluntário deletado com sucesso!' });
 }
 
-module.exports = { listar, buscar, criar, atualizar, alterarStatus, excluir };
+module.exports = {
+  listar,
+  buscar,
+  criar,
+  atualizar,
+  alterarStatus,
+  excluir
+};

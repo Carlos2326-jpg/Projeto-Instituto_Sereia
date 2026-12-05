@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams} from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Calendar, AlertTriangle } from "lucide-react";
 import { AppLayout } from "../../Components/layout/AppLayout";
 import { Button } from "../../Components/ui/Button";
@@ -100,7 +100,9 @@ export default function DetalhesAssistido() {
           <div className="info-grid">
             <div className="info-item">
               <label>Código</label>
-              <p>{formatarCodigo(assistido.id, "PAS")}</p>
+              <p style={{ fontFamily: "monospace", fontSize: "0.875rem" }}>
+                {assistido.codigo_sereia || formatarCodigo(assistido.id, "PAS")}
+              </p>
             </div>
             <div className="info-item">
               <label>Status</label>
@@ -151,9 +153,7 @@ export default function DetalhesAssistido() {
               <>
                 <Button
                   variant="primary"
-                  onClick={() =>
-                    navigate(`/assistidos/${assistido.id}/editar`)
-                  }
+                  onClick={() => navigate(`/assistidos/${assistido.id}/editar`)}
                 >
                   Editar cadastro
                 </Button>

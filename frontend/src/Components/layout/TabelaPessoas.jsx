@@ -146,7 +146,11 @@ export function TabelaPessoas({
               <tbody>
                 {dadosFiltrados.map((v) => (
                   <tr key={v.id}>
-                    <td>{formatarCodigo(v.id, prefixoCodigo)}</td>
+                    <td
+                      style={{ fontFamily: "monospace", fontSize: "0.75rem" }}
+                    >
+                      {v.codigo_sereia || formatarCodigo(v.id, prefixoCodigo)}
+                    </td>
                     <td
                       style={{
                         fontWeight: 500,
@@ -246,7 +250,10 @@ export function TabelaPessoas({
               <div key={v.id} className="volunteer-card">
                 <h3>{v.nome}</h3>
                 <div className="card-info">
-                  Código: <strong>{formatarCodigo(v.id, prefixoCodigo)}</strong>
+                  Código:{" "}
+                  <strong>
+                    {v.codigo_sereia || formatarCodigo(v.id, prefixoCodigo)}
+                  </strong>
                 </div>
                 <div className="card-info">
                   CPF: <strong>{formatarCpf(v.cpf)}</strong>
