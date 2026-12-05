@@ -4,6 +4,8 @@ import { useAuth } from "./Controllers/AuthContext";
 // Auth
 import Login from "./Pages/Auth/Login";
 import CadastroVoluntario from "./Pages/Auth/CadastroVoluntario";
+import SugerirEvento from "./Pages/Auth/SugerirEvento";
+import Sugestoes from "./Pages/Admin/Sugestoes";
 
 // Admin - Voluntários
 import ListaVoluntarios from "./Pages/Voluntarios/ListaVoluntarios";
@@ -48,7 +50,17 @@ export default function AppRoutes() {
       {/* Rotas Públicas */}
       <Route path="/login" element={<Login />} />
       <Route path="/cadastro" element={<CadastroVoluntario />} />
-
+      <Route path="/sugerir-evento" element={<SugerirEvento />} />
+      <Route
+        path="/admin/sugestoes"
+        element={
+          <Protegida>
+            <ApenasAdmin>
+              <Sugestoes />
+            </ApenasAdmin>
+          </Protegida>
+        }
+      />
       {/* Redirecionamento Inicial */}
       <Route path="/" element={<Navigate to="/meu-dashboard" replace />} />
 

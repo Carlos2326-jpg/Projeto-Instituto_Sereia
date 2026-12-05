@@ -136,6 +136,24 @@ export default function Login() {
             </Link>
           </div>
 
+          <div style={{ textAlign: "center", marginTop: "8px" }}>
+            <span
+              style={{ color: "var(--color-text-muted)", fontSize: "0.875rem" }}
+            >
+              Tem uma ideia para o Instituto?{" "}
+            </span>
+            <Link
+              to="/sugerir-evento"
+              style={{
+                color: "var(--color-primary)",
+                fontWeight: 500,
+                fontSize: "0.875rem",
+              }}
+            >
+              Sugira um evento
+            </Link>
+          </div>
+
           <div className="login-info-text">
             <p>Acesso exclusivo à equipe do Instituto Sereia.</p>
             <p>Seus dados são tratados com segurança e responsabilidade.</p>

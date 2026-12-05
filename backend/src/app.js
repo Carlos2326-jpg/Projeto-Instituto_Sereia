@@ -9,6 +9,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const voluntarioRoutes = require('./routes/voluntarioRoutes');
 const assistidoRoutes = require('./routes/assistidoRoutes');
 const registroRoutes = require('./routes/registroRoutes'); 
+const sugestaoRoutes = require('./routes/sugestaoRoutes');
 const { errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
@@ -34,6 +35,7 @@ app.use('/registro', registroRoutes);
 app.use('/usuarios', usuarioRoutes);
 app.use('/voluntarios', voluntarioRoutes);
 app.use('/assistidos', assistidoRoutes);
+app.use('/sugestoes', sugestaoRoutes); 
 
 app.use((req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 

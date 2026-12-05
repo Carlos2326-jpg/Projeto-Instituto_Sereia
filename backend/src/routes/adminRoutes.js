@@ -5,6 +5,7 @@ const { isAdmin } = require('../middlewares/isAdmin');
 const adminController = require('../controllers/adminController');
 const certificadoController = require('../controllers/certificadoController');
 const atividadeController = require('../controllers/atividadeController');
+const sugestaoController = require('../controllers/sugestaoController');
 
 const router = express.Router();
 
@@ -25,5 +26,9 @@ router.get('/certificados/:id/download', asyncHandler(certificadoController.baix
 // Rotas de Atividades
 router.post('/atividades', asyncHandler(atividadeController.criarAtividade));
 router.get('/atividades', asyncHandler(atividadeController.listarAtividades));
+
+// Rotas de Sugestões
+router.get('/sugestoes', asyncHandler(sugestaoController.listarSugestoes));
+router.patch('/sugestoes/:id', asyncHandler(sugestaoController.avaliarSugestao));
 
 module.exports = router;

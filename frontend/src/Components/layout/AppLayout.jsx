@@ -10,7 +10,8 @@ import {
   ShieldCheck,
   Award,
   LayoutDashboard,
-  Calendar
+  Calendar,
+  Lightbulb
 } from "lucide-react";
 import "../../Assets/Styles/layout/AppLayout.css";
 import { useAuth } from "../../Controllers/AuthContext";
@@ -77,6 +78,9 @@ export function AppLayout({ children }) {
               </NavLink>
               <NavLink to="/admin/atividades" className="menu-item">
                 <Calendar size={18} /> Atividades
+              </NavLink>
+              <NavLink to="/admin/sugestoes" className="menu-item">
+                <Lightbulb size={18} /> Sugestões
               </NavLink>
             </>
           ) : (
