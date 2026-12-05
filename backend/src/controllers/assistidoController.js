@@ -1,5 +1,6 @@
 const assistidoModel = require('../models/assistidoModel');
-const { cpfValido, limparCpf } = require('../utils/cpf');
+const db = require('../config/database');
+const { cpfValido, limparCpf, gerarIdentificadorSereia } = require('../utils/cpf');
 const { vazioParaNulo, emailValido, telefoneValido, dataValida } = require('../utils/validators');
 
 function lerAssistido(body) {
@@ -25,20 +26,21 @@ function validar(a) {
   if (a.cpf && !cpfValido(a.cpf)) {
     return 'CPF inválido. Confira os 11 números.';
   }
-  if (!emailValido(a.email)) {
-    return 'E-mail inválido.';
-  }
-  if (!telefoneValido(a.telefone)) {
-    return 'Telefone inválido. Use DDD + número.';
-  }
-  if (!dataValida(a.data_nascimento)) {
-    return 'Data de nascimento inválida.';
-  }
+  if (!emailValido(a.email)) return 'E-mail inválido.';
+  if (!telefoneValido(a.telefone)) return 'Telefone inválido. Use DDD + número.';
+  if (!dataValida(a.data_nascimento)) return 'Data de nascimento inválida.';
   return null;
 }
 
 async function listar(req, res) {
-  const dados = await assistidoModel.listarPorUsuario(req.usuarioLogado.id);
+  // Verifica se o usuário logado é admin
+  const [user] = await db.query('SELECT tipo FROM usuarios WHERE id = ?', [req.usuarioLogado.id]);
+  const isAdmin = user[0]?.tipo === 'admin';
+
+  const dados = isAdmin
+    ? await assistidoModel.listarTodos()
+    : await assistidoModel.listarPorUsuario(req.usuarioLogado.id);
+
   res.json(dados);
 }
 
@@ -57,7 +59,15 @@ async function criar(req, res) {
     return res.status(400).json({ erro: erroValidacao });
   }
 
-  const id = await assistidoModel.criar({ ...a, usuario_id: req.usuarioLogado.id });
+  // GERA O CÓDIGO (se o assistido tiver CPF)
+  const codigoSereia = a.cpf ? gerarIdentificadorSereia(a.cpf, 'assistido') : null;
+
+  const id = await assistidoModel.criar({
+    ...a,
+    usuario_id: req.usuarioLogado.id,
+    codigo_sereia: codigoSereia
+  });
+
   res.status(201).json({ mensagem: 'Pessoa assistida cadastrada com sucesso!', id });
 }
 
@@ -68,22 +78,33 @@ async function atualizar(req, res) {
     return res.status(400).json({ erro: erroValidacao });
   }
 
-  const linhasAfetadas = await assistidoModel.atualizar(req.params.id, req.usuarioLogado.id, a);
-  if (linhasAfetadas === 0) {
-    return res.status(404).json({ erro: 'Pessoa assistida não encontrada.' });
+  const atual = await assistidoModel.buscarPorIdEUsuario(req.params.id, req.usuarioLogado.id);
+  if (!atual) return res.status(404).json({ erro: 'Pessoa assistida não encontrada.' });
+  if (atual.status === 'Falecido') {
+    return res.status(403).json({ erro: 'Não é possível editar os dados de uma pessoa falecida por questões de segurança.' });
   }
+
+  const linhasAfetadas = await assistidoModel.atualizar(req.params.id, req.usuarioLogado.id, a);
+  if (linhasAfetadas === 0) return res.status(404).json({ erro: 'Pessoa assistida não encontrada.' });
+
   res.json({ mensagem: 'Pessoa assistida atualizada com sucesso!' });
 }
 
 async function alterarStatus(req, res) {
   const { status } = req.body;
-  if (!['Ativo', 'Inativo'].includes(status)) {
+  if (!['Ativo', 'Inativo', 'Falecido'].includes(status)) {
     return res.status(400).json({ erro: 'Status inválido.' });
   }
-  const linhasAfetadas = await assistidoModel.atualizarStatus(req.params.id, req.usuarioLogado.id, status);
-  if (linhasAfetadas === 0) {
-    return res.status(404).json({ erro: 'Pessoa assistida não encontrada.' });
+
+  const atual = await assistidoModel.buscarPorIdEUsuario(req.params.id, req.usuarioLogado.id);
+  if (!atual) return res.status(404).json({ erro: 'Pessoa assistida não encontrada.' });
+  if (atual.status === 'Falecido') {
+    return res.status(403).json({ erro: 'Este registro está bloqueado e não pode ter o status alterado.' });
   }
+
+  const linhasAfetadas = await assistidoModel.atualizarStatus(req.params.id, req.usuarioLogado.id, status);
+  if (linhasAfetadas === 0) return res.status(404).json({ erro: 'Pessoa assistida não encontrada.' });
+
   res.json({ mensagem: 'Status atualizado!' });
 }
 

@@ -6,19 +6,19 @@ async function listar() {
 }
 
 async function buscarPorUsuario(usuario) {
-  const [linhas] = await db.query(
-    'SELECT id, nome, usuario, senha_hash FROM usuarios WHERE usuario = ?',
-    [usuario]
-  );
-  return linhas[0] || null;
+    const [linhas] = await db.query(
+        'SELECT id, nome, usuario, senha_hash, tipo FROM usuarios WHERE usuario = ?',
+        [usuario]
+    );
+    return linhas[0] || null;
 }
 
 async function buscarPorId(id) {
-  const [linhas] = await db.query(
-    'SELECT id, nome, usuario, senha_hash FROM usuarios WHERE id = ?',
-    [id]
-  );
-  return linhas[0] || null;
+    const [linhas] = await db.query(
+        'SELECT id, nome, usuario, senha_hash, tipo FROM usuarios WHERE id = ?',
+        [id]
+    );
+    return linhas[0] || null;
 }
 
 async function criar({ nome, usuario, senhaHash }) {

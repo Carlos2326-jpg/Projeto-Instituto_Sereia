@@ -25,4 +25,19 @@ export const voluntarioService = {
     const { data } = await api.patch(`/voluntarios/${id}/status`, { status });
     return data;
   },
+
+  meusCertificados: async () => {
+    const { data } = await api.get("/voluntarios/meus-certificados");
+    return data;
+  },
+
+  baixarCertificado: async (id) => {
+    const response = await api.get(`/voluntarios/meus-certificados/${id}/download`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  getUrlDownloadCertificado: (id) =>
+    `http://localhost:3001/voluntarios/meus-certificados/${id}/download`,
 };

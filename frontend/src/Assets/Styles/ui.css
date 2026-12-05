@@ -102,3 +102,9 @@
   background-color: var(--color-danger-bg);
   color: var(--color-danger-text);
 }
+
+/* Adicione esta classe junto aos outros badges */
+.badge-neutral {
+  background-color: #e5e7eb; /* --color-border */
+  color: #374151; /* Cinza escuro */
+}

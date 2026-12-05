@@ -1,12 +1,20 @@
 const db = require('../config/database');
 
-const CAMPOS = `id, nome, cpf, DATE_FORMAT(data_nascimento, '%Y-%m-%d') AS data_nascimento,
+const CAMPOS = `id, nome, cpf, codigo_sereia, DATE_FORMAT(data_nascimento, '%Y-%m-%d') AS data_nascimento,
     email, telefone, cep, logradouro, numero, complemento, bairro, cidade, status`;
 
 async function listarPorUsuario(usuarioId) {
   const [linhas] = await db.query(
     `SELECT ${CAMPOS} FROM assistidos WHERE usuario_id = ? ORDER BY id DESC`,
     [usuarioId]
+  );
+  return linhas;
+}
+
+// NOVO: Listar todos (para o Admin)
+async function listarTodos() {
+  const [linhas] = await db.query(
+    `SELECT ${CAMPOS} FROM assistidos ORDER BY id DESC`
   );
   return linhas;
 }
@@ -21,10 +29,10 @@ async function buscarPorIdEUsuario(id, usuarioId) {
 
 async function criar(dados) {
   const sql = `INSERT INTO assistidos
-        (usuario_id, nome, cpf, data_nascimento, email, telefone, cep, logradouro, numero, complemento, bairro, cidade)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+        (usuario_id, nome, cpf, codigo_sereia, data_nascimento, email, telefone, cep, logradouro, numero, complemento, bairro, cidade)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
   const valores = [
-    dados.usuario_id, dados.nome, dados.cpf, dados.data_nascimento,
+    dados.usuario_id, dados.nome, dados.cpf, dados.codigo_sereia, dados.data_nascimento,
     dados.email, dados.telefone, dados.cep, dados.logradouro,
     dados.numero, dados.complemento, dados.bairro, dados.cidade
   ];
@@ -63,6 +71,7 @@ async function excluir(id, usuarioId) {
 
 module.exports = {
   listarPorUsuario,
+  listarTodos,
   buscarPorIdEUsuario,
   criar,
   atualizar,

@@ -1,6 +1,6 @@
 const db = require('../config/database');
 
-const CAMPOS = `id, nome, email, telefone, cpf, sexo, idade, estado_civil, status,
+const CAMPOS = `id, nome, email, telefone, cpf, codigo_sereia, sexo, idade, estado_civil, status,
     DATE_FORMAT(data_nascimento, '%Y-%m-%d') AS data_nascimento,
     cep, logradouro, numero, complemento, bairro, cidade`;
 
@@ -10,6 +10,23 @@ async function listarPorUsuario(usuarioId) {
     [usuarioId]
   );
   return linhas;
+}
+
+// NOVO: Listar todos (para o Admin)
+async function listarTodos() {
+    // Busca TODOS os voluntários, sem filtrar por usuario_id
+    const [linhas] = await db.query(
+        `SELECT ${CAMPOS} FROM voluntarios ORDER BY id DESC`
+    );
+    return linhas;
+}
+
+async function buscarPorId(id) {
+    const [linhas] = await db.query(
+        `SELECT ${CAMPOS} FROM voluntarios WHERE id = ?`,
+        [id]
+    );
+    return linhas[0] || null;
 }
 
 async function buscarPorIdEUsuario(id, usuarioId) {
@@ -31,11 +48,11 @@ async function existeCpfNoUsuario(cpf, usuarioId, ignorarId = null) {
 
 async function criar(dados) {
   const sql = `INSERT INTO voluntarios
-        (usuario_id, nome, email, telefone, cpf, sexo, idade, estado_civil,
+        (usuario_id, nome, email, telefone, cpf, codigo_sereia, sexo, idade, estado_civil,
          data_nascimento, cep, logradouro, numero, complemento, bairro, cidade)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
   const valores = [
-    dados.usuario_id, dados.nome, dados.email, dados.telefone, dados.cpf,
+    dados.usuario_id, dados.nome, dados.email, dados.telefone, dados.cpf, dados.codigo_sereia,
     dados.sexo, dados.idade, dados.estado_civil, dados.data_nascimento,
     dados.cep, dados.logradouro, dados.numero, dados.complemento,
     dados.bairro, dados.cidade
@@ -76,6 +93,8 @@ async function excluir(id, usuarioId) {
 
 module.exports = {
   listarPorUsuario,
+  listarTodos,
+  buscarPorId,
   buscarPorIdEUsuario,
   existeCpfNoUsuario,
   criar,

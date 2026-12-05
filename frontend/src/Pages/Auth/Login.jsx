@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../../Controllers/AuthContext";
 import { Input } from "../../Components/ui/Input";
@@ -18,42 +18,55 @@ export default function Login() {
     e.preventDefault();
     setErro("");
     try {
-      await entrar(usuario, senha);
-      navigate("/voluntarios");
+      // O método entrar() retorna a resposta da API (token, nome, tipo)
+      const dados = await entrar(usuario, senha);
+
+      // Redirecionamento inteligente baseado no tipo
+      if (dados.tipo === "admin") {
+        navigate("/voluntarios");
+      } else {
+        navigate("/meu-dashboard");
+      }
     } catch (err) {
-      setErro(err.response?.data?.erro || "Não foi possível conectar ao servidor.");
+      setErro(
+        err.response?.data?.erro || "Não foi possível conectar ao servidor.",
+      );
     }
   }
 
   return (
     <div className="login-container">
-      {/* Lado Esquerdo - Branding (Só aparece no Desktop) */}
+      {/* Branding — aparece só no desktop (>= 1024px) */}
       <div className="login-branding">
-        <div className="branding-topo">
+        <div>
           <p className="branding-instituto">INSTITUTO</p>
           <h1 className="branding-logo">sereia</h1>
         </div>
 
         <div className="branding-frase">
-          <h2>O cuidado aproxima.<br/>A gestão fortalece.</h2>
+          <h2>
+            O cuidado aproxima.
+            <br />A gestão fortalece.
+          </h2>
           <p>Pessoas, encontros e histórias conectados em um só lugar.</p>
         </div>
 
         <p className="branding-footer">Juntos, fazemos a diferença.</p>
       </div>
 
-      {/* Lado Direito - Formulário */}
+      {/* Formulário */}
       <div className="login-form-wrapper">
         <div className="login-form-content">
-          
-          {/* Cabeçalho Mobile (Só aparece no mobile) */}
+          {/* Cabeçalho Mobile */}
           <div className="mobile-header">
             <p className="branding-instituto">INSTITUTO SEREIA</p>
             <h1 className="branding-logo">sereia</h1>
           </div>
 
           <h2 className="login-title">Bem-vindo de volta</h2>
-          <p className="login-subtitle">Acesse sua conta para continuar cuidando do que importa.</p>
+          <p className="login-subtitle">
+            Acesse sua conta para continuar cuidando do que importa.
+          </p>
 
           <form onSubmit={handleSubmit}>
             <Input
@@ -84,12 +97,14 @@ export default function Login() {
               </button>
             </div>
 
-            <a href="#" className="forgot-password" onClick={(e) => e.preventDefault()}>
-              Esqueceu sua senha?
-            </a>
-
             {erro && (
-              <p style={{ color: "var(--color-danger-text)", marginBottom: "16px", fontSize: "0.875rem" }}>
+              <p
+                style={{
+                  color: "var(--color-danger-text)",
+                  marginBottom: "16px",
+                  fontSize: "0.875rem",
+                }}
+              >
                 {erro}
               </p>
             )}
@@ -103,11 +118,46 @@ export default function Login() {
             </Button>
           </form>
 
+          <div style={{ textAlign: "center", marginBottom: "16px" }}>
+            <span
+              style={{ color: "var(--color-text-muted)", fontSize: "0.875rem" }}
+            >
+              Deseja ser voluntário?{" "}
+            </span>
+            <Link
+              to="/cadastro"
+              style={{
+                color: "var(--color-primary)",
+                fontWeight: 500,
+                fontSize: "0.875rem",
+              }}
+            >
+              Cadastre-se aqui
+            </Link>
+          </div>
+
+          <div style={{ textAlign: "center", marginTop: "8px" }}>
+            <span
+              style={{ color: "var(--color-text-muted)", fontSize: "0.875rem" }}
+            >
+              Tem uma ideia para o Instituto?{" "}
+            </span>
+            <Link
+              to="/sugerir-evento"
+              style={{
+                color: "var(--color-primary)",
+                fontWeight: 500,
+                fontSize: "0.875rem",
+              }}
+            >
+              Sugira um evento
+            </Link>
+          </div>
+
           <div className="login-info-text">
             <p>Acesso exclusivo à equipe do Instituto Sereia.</p>
             <p>Seus dados são tratados com segurança e responsabilidade.</p>
           </div>
-
         </div>
 
         <p className="copyright-text">
