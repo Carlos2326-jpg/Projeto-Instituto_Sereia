@@ -140,6 +140,9 @@ cd projeto-instituto-sereia
 │   └── package.json
 │
 ├── 📁 frontend
+|   ├── database.sql           # Script de criação do banco
+|
+├── 📁 frontend
 │   ├── 📁 public          # index.html, manifest, ícones
 │   ├── 📁 src
 │   │   ├── 📁 Assets      # CSS global, variáveis e estilos de páginas
@@ -153,7 +156,9 @@ cd projeto-instituto-sereia
 │   │   └── routes.jsx     # Configuração de rotas e proteção
 │   └── package.json
 │
-├── database.sql           # Script de criação do banco
+├── .gitignore
+├── LICENSE
+├── package-lock.json
 └── README.md
 ```
 
