@@ -151,12 +151,28 @@ export function ModalCertificado({ voluntario, onClose }) {
             >
               ✅ Certificado emitido com sucesso!
             </div>
-            <a
-              href={adminService.getUrlDownloadCertificado(
-                certificadoGerado.certificadoId,
-              )}
-              target="_blank"
-              rel="noreferrer"
+            // Na parte que mostra o botão de download após gerar:
+            <button
+              onClick={async () => {
+                try {
+                  const blob = await adminService.baixarCertificado(
+                    certificadoGerado.certificadoId,
+                    true,
+                  );
+                  const url = window.URL.createObjectURL(new Blob([blob]));
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.setAttribute(
+                    "download",
+                    `Certificado_${voluntario.nome.replace(/\s+/g, "_")}.pdf`,
+                  );
+                  document.body.appendChild(link);
+                  link.click();
+                  link.parentNode.removeChild(link);
+                } catch (e) {
+                  alert("Erro no download.");
+                }
+              }}
               className="btn btn-primary"
               style={{
                 display: "inline-flex",
@@ -167,7 +183,7 @@ export function ModalCertificado({ voluntario, onClose }) {
               }}
             >
               <Download size={18} /> Baixar Certificado
-            </a>
+            </button>
             <Button
               variant="outline"
               onClick={onClose}

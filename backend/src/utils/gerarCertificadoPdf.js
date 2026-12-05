@@ -1,11 +1,17 @@
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
+const bwipjs = require('bwip-js');
 const fs = require('fs');
 const path = require('path');
 
 async function gerarCertificadoPdf(dados, caminhoDestino) {
   return new Promise(async (resolve, reject) => {
     try {
+      const pastaDestino = path.dirname(caminhoDestino);
+      if (!fs.existsSync(pastaDestino)) {
+        fs.mkdirSync(pastaDestino, { recursive: true });
+      }
+
       const doc = new PDFDocument({ margin: 0, size: 'A4', layout: 'landscape' });
       const stream = fs.createWriteStream(caminhoDestino);
       doc.pipe(stream);
@@ -13,72 +19,76 @@ async function gerarCertificadoPdf(dados, caminhoDestino) {
       const largura = doc.page.width;
       const altura = doc.page.height;
 
-      // --- 1. Fundo e Bordas (Estilo Diploma) ---
-      doc.rect(0, 0, largura, altura).fill('#f9fafb'); // Fundo cinza bem claro
+      // Fundo
+      doc.rect(0, 0, largura, altura).fill('#ffffff');
 
-      // Borda dupla (Azul Petróleo)
-      doc.rect(20, 20, largura - 40, altura - 40).lineWidth(3).stroke('#154b5a');
-      doc.rect(25, 25, largura - 50, altura - 50).lineWidth(1).stroke('#154b5a');
+      // Título
+      doc.fillColor('#000000').fontSize(40).font('Helvetica-Bold')
+        .text('CERTIFICADO', 0, 80, { align: 'center', characterSpacing: 2 });
 
-      // --- 2. Cabeçalho (Logo e Título) ---
-      const logoPath = path.resolve(__dirname, '..', '..', 'uploads', 'logo-instituto.png');
-      if (fs.existsSync(logoPath)) {
-        // Desenha a logo no topo centralizado (tamanho 120x40)
-        doc.image(logoPath, (largura - 120) / 2, 50, { width: 120 });
-      }
-
-      doc.fillColor('#154b5a').fontSize(40).font('Helvetica-Bold')
-        .text('CERTIFICADO', 0, 110, { align: 'center' });
+      // Corpo
+      doc.fontSize(14).font('Helvetica').fillColor('#333333')
+        .text(`Certificamos que ${dados.nome}, C.P.F. n. ${dados.cpfMascarado},`, 0, 160, { align: 'center' });
 
       doc.fontSize(14).font('Helvetica')
-        .text('Certificamos para os devidos fins que', 0, 170, { align: 'center' });
+        .text(`atuou como voluntário do Instituto Sereia no evento "${dados.evento}"`, 0, 190, { align: 'center' });
 
-      // --- 3. Nome e CPF ---
-      doc.fontSize(28).font('Helvetica-Bold').fillColor('#1f2937')
-        .text(dados.nome, 0, 200, { align: 'center' });
+      doc.fontSize(14).font('Helvetica')
+        .text(`com carga horária de ${dados.carga_horaria} horas.`, 0, 220, { align: 'center' });
 
-      doc.fontSize(12).font('Helvetica').fillColor('#4b5563')
-        .text(`CPF: ${dados.cpfMascarado}`, 0, 240, { align: 'center' });
+      // Período (em itálico para destaque)
+      doc.fontSize(13).font('Helvetica-Oblique')
+        .text(`Período de abrangência: ${dados.periodo}`, 0, 260, { align: 'center' });
 
-      // --- 4. Descrição ---
-      const texto = `atuou como voluntário do Instituto Sereia no evento "${dados.evento}", ` +
-        `com carga horária total de ${dados.carga_horaria} horas.`;
-
-      doc.fontSize(14).fillColor('#374151')
-        .text(texto, 100, 280, { align: 'center', width: largura - 200 });
-
-      doc.fontSize(12).fillColor('#6b7280')
-        .text(`Período de abrangência: ${dados.periodo}`, 0, 330, { align: 'center' });
-
-      // --- 5. Rodapé (Data e Código) ---
+      // Data de emissão
       const dataEmissao = new Date().toLocaleDateString('pt-BR');
-      doc.fontSize(12).fillColor('#374151')
-        .text(`Presidente Prudente, ${dataEmissao}`, largura - 350, 400, { align: 'center', width: 300 });
+      doc.fontSize(12).font('Helvetica')
+        .text(`Presidente Prudente, ${dataEmissao}`, 0, 310, { align: 'center' });
 
-      // Assinatura (Simulada) - Desenha uma linha
-      doc.moveTo(largura - 300, 450).lineTo(largura - 50, 450).stroke('#154b5a');
-      doc.fontSize(10).fillColor('#4b5563')
-        .text('Instituto Sereia', largura - 350, 460, { align: 'center', width: 300 });
+      // Assinatura
+      doc.moveTo(largura / 2 - 100, 380).lineTo(largura / 2 + 100, 380).stroke('#000000');
+      doc.fontSize(12).font('Helvetica-Bold')
+        .text('Instituto Sereia', 0, 390, { align: 'center' });
 
-      // --- 6. QR Code e Código de Validação ---
+      // Logo no canto inferior esquerdo
+      const logoPath = path.resolve(__dirname, '..', '..', 'assets', 'logo-instituto.png');
+      if (fs.existsSync(logoPath)) {
+        try { doc.image(logoPath, 50, altura - 100, { width: 120 }); } catch (e) { }
+      }
+
+      // QR Code no canto inferior direito
       const urlValidacao = `http://localhost:3000/validar/${dados.codigo_validacao}`;
       const qrCodeDataUrl = await QRCode.toDataURL(urlValidacao);
-
-      // Converte DataURL pra Buffer para o PDFKit aceitar
       const base64Data = qrCodeDataUrl.replace(/^data:image\/png;base64,/, "");
       const qrCodeBuffer = Buffer.from(base64Data, 'base64');
+      doc.image(qrCodeBuffer, largura - 120, altura - 140, { width: 70 });
 
-      doc.image(qrCodeBuffer, 60, 400, { width: 70 });
+      // --- CÓDIGO DE BARRAS CENTRALIZADO ---
+      try {
+        const barcodeBuffer = await bwipjs.toBuffer({
+          bcid: 'code128',
+          text: dados.codigo_validacao,
+          scale: 3,
+          height: 12,
+          includetext: false,
+        });
 
-      doc.fontSize(9).fillColor('#374151')
-        .text(`Código de validação: ${dados.codigo_validacao}`, 60, 475, { width: 150 });
-      doc.fontSize(8).fillColor('#6b7280')
-        .text('Acesse o site e verifique a autenticidade.', 60, 490, { width: 150 });
+        // Calcula o centro da página para o código de barras
+        const centroX = (largura / 2) - 100;
+
+        doc.image(barcodeBuffer, centroX, altura - 60, { width: 200 });
+
+        // Texto do código logo abaixo do código de barras
+        doc.fontSize(9).font('Helvetica')
+          .text(`Código de validação: ${dados.codigo_validacao}`, 0, altura - 40, { align: 'center' });
+
+      } catch (err) {
+        console.log("Aviso: Erro ao gerar código de barras.", err);
+      }
 
       doc.end();
-
       stream.on('finish', () => resolve(caminhoDestino));
-      stream.on('error', reject);
+      stream.on('error', (err) => reject(err));
 
     } catch (erro) {
       reject(erro);

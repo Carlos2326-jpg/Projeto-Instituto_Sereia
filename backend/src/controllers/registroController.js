@@ -9,45 +9,42 @@ const { gerarTermoPdf } = require('../utils/gerarTermoPdf');
 // Tela 1: Recebe os dados do form e gera o PDF para download
 async function gerarTermo(req, res) {
   const { nome, cpf, email, telefone, logradouro, numero, bairro, cidade } = req.body;
-  
+
   if (!nome || !cpf || !email) {
     return res.status(400).json({ erro: 'Nome, CPF e e-mail são obrigatórios.' });
   }
 
   try {
-    // Gera um ID temporário para o arquivo no servidor
     const hash = crypto.randomBytes(4).toString('hex');
     const nomeArquivoFisico = `termo-pendente-${hash}.pdf`;
     const caminhoCompleto = path.resolve(__dirname, '..', '..', 'uploads', nomeArquivoFisico);
 
-    // Gera um código Sereia provisório (já que ele ainda não está no banco)
-    // Isso serve para aparecer no PDF dele
     const codigo_sereia_temp = gerarIdentificadorSereia(limparCpf(cpf), 'voluntario');
 
     const dadosParaPdf = {
-      id: hash, 
+      id: hash,
       codigo_sereia: codigo_sereia_temp,
       nome, cpf: limparCpf(cpf), email, telefone, logradouro, numero, bairro, cidade
     };
 
+    // Gera o PDF no servidor
     await gerarTermoPdf(dadosParaPdf, caminhoCompleto);
 
-    // NOVO: Prepara o nome bonito para o download
+    // Prepara o nome bonito para o download
     const dataAtual = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
     const nomeVoluntario = nome.replace(/\s+/g, '_');
     const nomeDownload = `Termo_Adesao_${nomeVoluntario}_${dataAtual}.pdf`;
 
-    // Em vez de mandar a URL, mandamos o arquivo direto para download!
+    // Envia o arquivo direto para o frontend
     res.download(caminhoCompleto, nomeDownload, (err) => {
-      if (err) console.error("Erro no download:", err);
-      // Como o frontend vai receber o arquivo direto, deletamos ele do servidor depois
+      // Apaga o arquivo temporário do servidor após o envio
       if (fs.existsSync(caminhoCompleto)) {
         fs.unlinkSync(caminhoCompleto);
       }
     });
 
   } catch (err) {
-    console.error(err);
+    console.error("Erro ao gerar termo no autocadastro:", err);
     res.status(500).json({ erro: 'Erro ao gerar o termo.' });
   }
 }

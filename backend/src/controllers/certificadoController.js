@@ -1,101 +1,11 @@
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const db = require('../config/database');
 const { gerarCertificadoPdf } = require('../utils/gerarCertificadoPdf');
-const { formatarCpf } = require('../utils/cpf'); // Precisaremos criar essa função no cpf.js
+const { formatarCpf } = require('../utils/cpf');
 
-async function emitirCertificado(req, res) {
-  const { id } = req.params; // ID do voluntário
-  const { evento, carga_horaria, data_inicio, data_fim } = req.body;
-
-  if (!evento || !carga_horaria || !data_inicio || !data_fim) {
-    return res.status(400).json({ erro: 'Preencha todos os campos do certificado.' });
-  }
-
-  try {
-    // 1. Busca dados do voluntário
-    const [voluntario] = await db.query('SELECT nome, cpf FROM voluntarios WHERE id = ?', [id]);
-    if (!voluntario[0]) return res.status(404).json({ erro: 'Voluntário não encontrado.' });
-
-    // 2. Gera o código de validação único (ex: CERT-2026-A1B2C3)
-    const codigoValidacao = `CERT-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-
-    // 3. Formata o período (ex: 01/01/2023 a 31/12/2023)
-    const dtInicio = new Date(data_inicio + 'T00:00:00').toLocaleDateString('pt-BR');
-    const dtFim = new Date(data_fim + 'T00:00:00').toLocaleDateString('pt-BR');
-    const periodo = `${dtInicio} a ${dtFim}`;
-
-    // 4. Salva no banco
-    const [result] = await db.query(
-      `INSERT INTO certificados (voluntario_id, evento, carga_horaria, data_inicio, data_fim, codigo_validacao) 
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [id, evento, carga_horaria, data_inicio, data_fim, codigoValidacao]
-    );
-
-    // 5. Prepara os dados para o PDF
-    const dadosPdf = {
-      nome: voluntario[0].nome,
-      cpfMascarado: formatarCpf(voluntario[0].cpf), // Ex: ***.935.808-**
-      evento,
-      carga_horaria,
-      periodo,
-      codigo_validacao: codigoValidacao
-    };
-
-    // 6. Gera o PDF
-    const nomeArquivo = `certificado-${result.insertId}.pdf`;
-    const caminhoCompleto = path.resolve(__dirname, '..', '..', 'uploads', nomeArquivo);
-
-    await gerarCertificadoPdf(dadosPdf, caminhoCompleto);
-
-    res.status(201).json({
-      mensagem: 'Certificado emitido com sucesso!',
-      certificadoId: result.insertId,
-      arquivoUrl: `/uploads/${nomeArquivo}`
-    });
-
-  } catch (erro) {
-    console.error(erro);
-    res.status(500).json({ erro: 'Erro ao emitir o certificado.' });
-  }
-}
-
-async function baixarCertificado(req, res) {
-  const { id } = req.params;
-  const [cert] = await db.query('SELECT id FROM certificados WHERE id = ?', [id]);
-
-  if (!cert[0]) return res.status(404).json({ erro: 'Certificado não encontrado.' });
-
-  const caminho = path.resolve(__dirname, '..', '..', 'uploads', `certificado-${id}.pdf`);
-  res.download(caminho, `certificado-${id}.pdf`);
-}
-// Retorna os certificados do voluntário logado
-async function meusCertificados(req, res) {
-  // Como o voluntário comum tem 1 registro em `voluntarios` vinculado ao `usuario_id`
-  const [voluntario] = await db.query(
-    'SELECT id FROM voluntarios WHERE usuario_id = ?',
-    [req.usuarioLogado.id]
-  );
-
-  if (!voluntario[0]) {
-    return res.status(404).json({ erro: 'Voluntário não encontrado para este usuário.' });
-  }
-
-  const [certificados] = await db.query(
-    `SELECT id, evento, carga_horaria,
-            DATE_FORMAT(data_inicio, '%Y-%m-%d') AS data_inicio,
-            DATE_FORMAT(data_fim, '%Y-%m-%d') AS data_fim,
-            codigo_validacao,
-            DATE_FORMAT(data_emissao, '%Y-%m-%d') AS data_emissao
-     FROM certificados
-     WHERE voluntario_id = ?
-     ORDER BY data_emissao DESC`,
-    [voluntario[0].id]
-  );
-
-  res.json(certificados);
-}
-
+// Emitir certificado a partir de uma atividade (chamado pelo Voluntário)
 async function emitirPorAtividade(req, res) {
   const { atividadeId } = req.params;
 
@@ -116,16 +26,40 @@ async function emitirPorAtividade(req, res) {
     const dados = vinculo[0];
     const codigoValidacao = `CERT-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
-    // Formata o período para o PDF: "01/01/2024 a 05/01/2024"
-    const dtInicio = new Date(dados.data_inicio + 'T00:00:00').toLocaleDateString('pt-BR');
-    const dtFim = new Date(dados.data_fim + 'T00:00:00').toLocaleDateString('pt-BR');
+    // --- CORREÇÃO AQUI: Trata datas como Date ou String ---
+    const formatarDataSegura = (dataOriginal) => {
+      if (!dataOriginal) return 'Data não informada';
+      // Se já for um objeto Date do JavaScript
+      if (dataOriginal instanceof Date) {
+        return dataOriginal.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+      }
+      // Se for string (formato YYYY-MM-DD)
+      if (typeof dataOriginal === 'string') {
+        const partes = dataOriginal.split('-');
+        if (partes.length === 3) {
+          return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+        return dataOriginal;
+      }
+      return 'Data inválida';
+    };
+
+    const dtInicio = formatarDataSegura(dados.data_inicio);
+    const dtFim = formatarDataSegura(dados.data_fim);
     const periodo = `${dtInicio} a ${dtFim}`;
 
     // Salva na tabela de certificados
     const [result] = await db.query(
       `INSERT INTO certificados (voluntario_id, evento, carga_horaria, data_inicio, data_fim, codigo_validacao) 
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [dados.voluntario_id, dados.evento, dados.carga_horaria, dados.data_inicio, dados.data_fim, codigoValidacao]
+      [
+        dados.voluntario_id,
+        dados.evento,
+        dados.carga_horaria,
+        dados.data_inicio,
+        dados.data_fim,
+        codigoValidacao
+      ]
     );
 
     // Prepara os dados para o PDF
@@ -134,7 +68,7 @@ async function emitirPorAtividade(req, res) {
       cpfMascarado: formatarCpf(dados.cpf),
       evento: dados.evento,
       carga_horaria: dados.carga_horaria,
-      periodo: periodo, // Agora vai "01/01/2024 a 05/01/2024"
+      periodo: periodo,
       codigo_validacao: codigoValidacao
     };
 
@@ -153,15 +87,67 @@ async function emitirPorAtividade(req, res) {
     });
 
   } catch (erro) {
-    console.error(erro);
+    console.error("Erro ao emitir certificado por atividade:", erro);
     res.status(500).json({ erro: 'Erro ao emitir certificado.' });
   }
 }
 
+// Baixar o certificado já emitido
+async function baixarCertificado(req, res) {
+  const { id } = req.params;
+
+  try {
+    // Puxa o certificado e o nome do voluntário
+    const [cert] = await db.query(`
+      SELECT c.evento, v.nome, c.id 
+      FROM certificados c
+      JOIN voluntarios v ON v.id = c.voluntario_id
+      WHERE c.id = ?
+    `, [id]);
+
+    if (!cert[0]) return res.status(404).json({ erro: 'Certificado não encontrado.' });
+
+    const caminho = path.resolve(__dirname, '..', '..', 'uploads', `certificado-${id}.pdf`);
+
+    if (!fs.existsSync(caminho)) {
+      return res.status(404).json({ erro: 'Arquivo PDF não encontrado.' });
+    }
+
+    // NOME BONITO: Atividade_NomeDoVoluntario.pdf
+    const nomeEvento = cert[0].evento.replace(/\s+/g, '_');
+    const nomeVoluntario = cert[0].nome.replace(/\s+/g, '_');
+    const nomeDownload = `${nomeEvento}-${nomeVoluntario}.pdf`;
+
+    res.download(caminho, nomeDownload);
+  } catch (erro) {
+    console.error(erro);
+    res.status(500).json({ erro: 'Erro ao baixar certificado.' });
+  }
+}
+
+// (Mantenha as outras funções se você já as tinha, como emitirCertificado (admin) e meusCertificados)
+async function meusCertificados(req, res) {
+  try {
+    const [voluntario] = await db.query('SELECT id FROM voluntarios WHERE usuario_id = ?', [req.usuarioLogado.id]);
+    if (!voluntario[0]) return res.status(404).json({ erro: 'Voluntário não encontrado.' });
+
+    const [certificados] = await db.query(
+      `SELECT id, evento, carga_horaria,
+              DATE_FORMAT(data_inicio, '%Y-%m-%d') AS data_inicio,
+              DATE_FORMAT(data_fim, '%Y-%m-%d') AS data_fim,
+              codigo_validacao,
+              DATE_FORMAT(data_emissao, '%Y-%m-%d') AS data_emissao
+       FROM certificados WHERE voluntario_id = ? ORDER BY data_emissao DESC`,
+      [voluntario[0].id]
+    );
+    res.json(certificados);
+  } catch (erro) {
+    res.status(500).json({ erro: 'Erro ao buscar certificados.' });
+  }
+}
 
 module.exports = {
-  emitirCertificado,
+  emitirPorAtividade,
   baixarCertificado,
-  meusCertificados,
-  emitirPorAtividade
+  meusCertificados
 };

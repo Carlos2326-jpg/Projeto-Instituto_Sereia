@@ -11,6 +11,7 @@ router.use(autenticar);
 // Rotas do Voluntário (Meu Painel)
 router.get('/minhas-atividades', asyncHandler(atividadeController.minhasAtividades));
 router.get('/meus-certificados', asyncHandler(certificadoController.meusCertificados));
+router.get('/meus-certificados/:id/download', asyncHandler(certificadoController.baixarCertificado));
 router.post('/emitir-certificado/:atividadeId', asyncHandler(certificadoController.emitirPorAtividade));
 
 // Rotas de Admin (CRUD de Voluntários)

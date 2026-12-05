@@ -14,10 +14,11 @@ async function listarPorUsuario(usuarioId) {
 
 // NOVO: Listar todos (para o Admin)
 async function listarTodos() {
-  const [linhas] = await db.query(
-    `SELECT ${CAMPOS} FROM voluntarios ORDER BY id DESC`
-  );
-  return linhas;
+    // Busca TODOS os voluntários, sem filtrar por usuario_id
+    const [linhas] = await db.query(
+        `SELECT ${CAMPOS} FROM voluntarios ORDER BY id DESC`
+    );
+    return linhas;
 }
 
 async function buscarPorId(id) {

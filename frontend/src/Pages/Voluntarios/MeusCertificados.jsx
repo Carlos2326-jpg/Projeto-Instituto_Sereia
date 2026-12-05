@@ -3,18 +3,52 @@ import { AppLayout } from "../../Components/layout/AppLayout";
 import { Download, Award } from "lucide-react";
 import { voluntarioService } from "../../Services/voluntariosService";
 import { formatarData } from "../../Utils/formatadores";
+import { useAuth } from "../../Controllers/AuthContext";
 
 export default function MeusCertificados() {
+  const { sessao } = useAuth();
   const [certificados, setCertificados] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [baixandoId, setBaixandoId] = useState(null);
 
   useEffect(() => {
-    voluntarioService
-      .meusCertificados()
-      .then(setCertificados)
-      .catch(() => alert("Erro ao carregar certificados."))
-      .finally(() => setCarregando(false));
+    carregarCertificados();
   }, []);
+
+  async function carregarCertificados() {
+    try {
+      const dados = await voluntarioService.meusCertificados();
+      setCertificados(dados);
+    } catch (erro) {
+      alert("Erro ao carregar certificados.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function handleBaixar(certificado) {
+    try {
+      const blob = await voluntarioService.baixarCertificado(certificado.id);
+      
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement("a");
+      link.href = url;
+      
+      // Pega o nome do voluntário logado e troca os espaços por underline
+      const nomeEvento = certificado.evento.replace(/\s+/g, '_');
+      const nomeVoluntario = sessao?.nome 
+        ? sessao.nome.trim().replace(/\s+/g, '_') 
+        : "Voluntario";
+        
+      link.setAttribute("download", `${nomeEvento}-${nomeVoluntario}.pdf`);
+      
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode.removeChild(link);
+    } catch (erro) {
+      alert("Erro ao baixar o certificado. Tente novamente.");
+    }
+  }
 
   return (
     <AppLayout>
@@ -81,20 +115,21 @@ export default function MeusCertificados() {
                   </p>
                 </div>
               </div>
-              <a
-                href={voluntarioService.getUrlDownloadCertificado(c.id)}
-                target="_blank"
-                rel="noreferrer"
+
+              <button
+                onClick={() => handleBaixar(c)}
+                disabled={baixandoId === c.id}
                 className="btn btn-outline"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "8px",
-                  textDecoration: "none",
+                  whiteSpace: "nowrap",
                 }}
               >
-                <Download size={18} /> Baixar
-              </a>
+                <Download size={18} />{" "}
+                {baixandoId === c.id ? "Baixando..." : "Baixar"}
+              </button>
             </div>
           ))}
         </div>
