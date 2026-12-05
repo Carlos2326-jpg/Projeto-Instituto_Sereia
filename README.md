@@ -175,6 +175,19 @@ cd projeto-instituto-sereia
 
 ---
 
+👨‍💻 Autores e Desenvolvedores
+Este projeto foi idealizado e desenvolvido por:
+
+- André Luis (Andre63359)
+
+- Iraci Teodoro (iracihub)
+
+- João Carlos (Carlos2326-jpg)
+
+- Guilhermo Lops (guilherme8-bit)
+
+---
+
 ## 🤝 Como contribuir
 
 1. Faça um fork do projeto.
